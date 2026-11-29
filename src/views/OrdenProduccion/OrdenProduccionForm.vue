@@ -77,27 +77,21 @@
         <!-- ===================== CONSUMOS ===================== -->
         <div class="d-flex align-center justify-space-between mb-2">
           <span class="text-subtitle-2">Artículos fundidos</span>
-          <div class="d-flex align-center ga-2">
-            <span class="text-caption text-medium-emphasis">{{ consumos.length }} / 200</span>
-            <v-btn
-              icon="mdi-refresh"
-              size="small"
-              variant="text"
-              title="Volver a pedir las bodegas (si acabas de crear una)"
-              @click="refrescarBodegas"
-            />
-          </div>
+          <span class="text-caption text-medium-emphasis">{{ consumos.length }} / 200</span>
         </div>
 
+        <!-- Bodega, bolsa y propietario no se eligen aqui: vienen de la fila que se escoge en
+             ArticulosProduccion (/getproduccionarticulo trae una fila por bolsa). -->
         <div style="overflow-x: auto;">
           <v-table density="compact" class="mb-2 tabla-listado tabla-consumos">
             <thead>
               <tr>
-                <th style="min-width: 160px">Bodega</th>
-                <th style="min-width: 200px">Bolsa</th>
-                <th style="min-width: 220px">Propietario</th>
-                <th style="min-width: 220px">Artículo (+)</th>
                 <th class="text-center" style="width: 48px"></th>
+                <th class="text-center" style="width: 48px"></th>
+                <th style="min-width: 220px">Artículo</th>
+                <th style="min-width: 150px">Bolsa</th>
+                <th style="min-width: 150px">Bodega</th>
+                <th style="min-width: 180px">Propietario</th>
                 <th class="text-end" style="min-width: 140px">Costo unitario</th>
                 <th style="min-width: 110px">Cantidad</th>
                 <th class="text-end" style="min-width: 140px">Subtotal</th>
@@ -110,69 +104,15 @@
                 </td>
               </tr>
               <tr v-for="(fila, i) in consumos" :key="i">
-                <td>
-                  <v-select
-                    v-model="fila.idBodega"
-                    :items="bodegas"
-                    item-title="Nombre"
-                    item-value="Id"
-                    placeholder="Bodega"
-                    variant="outlined"
-                    density="compact"
-                    hide-details
-                    @update:model-value="limpiarArticulo(fila)"
+                <td class="text-center">
+                  <v-btn
+                    icon="mdi-plus"
+                    size="small"
+                    variant="text"
+                    color="primary"
+                    title="Elegir el artículo (con su bolsa, bodega y propietario)"
+                    @click="abrirSelectorArticulo('consumos', i)"
                   />
-                </td>
-                <td>
-                  <v-select
-                    v-model="fila.BolsaEstado"
-                    :items="opcionesBolsa"
-                    item-title="texto"
-                    item-value="valor"
-                    variant="outlined"
-                    density="compact"
-                    hide-details
-                    @update:model-value="onBolsaCambiada(fila)"
-                  />
-                </td>
-                <td>
-                  <div v-if="bolsaConPropietario(fila.BolsaEstado)" class="d-flex ga-1 align-center">
-                    <v-btn
-                      icon="mdi-account-search"
-                      variant="tonal"
-                      size="small"
-                      :title="fila.BolsaEstado === 'RESERVADO' ? 'Elegir el cliente' : 'Elegir el taller'"
-                      @click="abrirSelectorTercero(i)"
-                    />
-                    <span v-if="fila.propietarioNombre">{{ fila.propietarioNombre }}</span>
-                    <span v-else class="text-medium-emphasis">Sin propietario</span>
-                  </div>
-                  <span v-else class="text-medium-emphasis">No aplica</span>
-                </td>
-                <td>
-                  <div class="d-flex align-center ga-2">
-                    <v-btn
-                      icon="mdi-plus"
-                      size="small"
-                      variant="text"
-                      color="primary"
-                      title="Elegir el artículo"
-                      @click="abrirSelectorArticulo('consumos', i)"
-                    />
-                    <div>
-                      <span v-if="fila.articuloNombre">{{ fila.articuloNombre }}</span>
-                      <span v-else class="text-medium-emphasis">Seleccione un artículo</span>
-                      <div v-if="fila.articuloSKU" class="text-caption text-medium-emphasis">
-                        {{ fila.articuloSKU }}
-                      </div>
-                      <div
-                        v-if="fila.BolsaEstado === 'RESERVADO' && fila.cantidadDisponible !== null"
-                        class="text-caption text-medium-emphasis"
-                      >
-                        Reservado: {{ fila.cantidadDisponible }}
-                      </div>
-                    </div>
-                  </div>
                 </td>
                 <td class="text-center">
                   <v-btn
@@ -182,6 +122,30 @@
                     title="Quitar esta fila"
                     @click="quitarFila('consumos', i)"
                   />
+                </td>
+                <td>
+                  <span v-if="fila.articuloNombre">{{ fila.articuloNombre }}</span>
+                  <span v-else class="text-medium-emphasis">Seleccione un artículo</span>
+                  <div v-if="fila.articuloSKU" class="text-caption text-medium-emphasis">
+                    {{ fila.articuloSKU }}
+                  </div>
+                  <div v-if="fila.cantidadDisponible !== null" class="text-caption text-medium-emphasis">
+                    Disponible: {{ fila.cantidadDisponible }}
+                  </div>
+                </td>
+                <td>
+                  <v-chip v-if="fila.BolsaEstado" size="small" variant="tonal" :color="infoBolsa(fila.BolsaEstado).color">
+                    {{ infoBolsa(fila.BolsaEstado).texto }}
+                  </v-chip>
+                  <span v-else class="text-medium-emphasis">-</span>
+                </td>
+                <td>
+                  <span v-if="fila.bodegaNombre">{{ fila.bodegaNombre }}</span>
+                  <span v-else class="text-medium-emphasis">-</span>
+                </td>
+                <td>
+                  <span v-if="fila.propietarioNombre">{{ fila.propietarioNombre }}</span>
+                  <span v-else class="text-medium-emphasis">{{ fila.idArticulo ? 'No aplica' : '-' }}</span>
                 </td>
                 <!-- RESERVADO no guarda costo: lo escribe el usuario (opcional, vacio = 0). En las
                      otras bolsas el costo es el promedio vigente y no se puede cambiar. -->
@@ -218,8 +182,7 @@
         </div>
 
         <v-btn
-          variant="outlined"
-          prepend-icon="mdi-plus"
+          variant="outlined" prepend-icon="mdi-plus"
           :disabled="consumos.length >= 200"
           class="mb-6"
           @click="agregarConsumo"
@@ -231,6 +194,13 @@
         <div class="d-flex align-center justify-space-between mb-2">
           <div class="d-flex align-center ga-2">
             <span class="text-subtitle-2">Artículos producidos</span>
+            <v-btn
+              icon="mdi-refresh"
+              size="small"
+              variant="text"
+              title="Volver a pedir las bodegas (si acabas de crear una)"
+              @click="refrescarBodegas"
+            />
             <!-- Crear un producto es solo de ADMINISTRADOR: a un vendedor el backend le responde 401. -->
             <v-btn
               v-if="esAdministrador"
@@ -467,9 +437,9 @@
     </v-card>
 
     <!--
-      Un solo selector de articulos y un solo selector de terceros para toda la pantalla: a donde
-      devuelven la seleccion lo dice filaActiva. Con DOS tablas el indice solo no basta, hace
-      falta tambien saber de cual es.
+      Un selector por tabla: ArticulosProduccion para los fundidos (trae bodega, bolsa y
+      propietario) y ArticulosSeleccionar para los producidos. A que fila devuelven la seleccion
+      lo dice filaActiva.
     -->
     <ArticulosSeleccionar
       v-model="dialogArticulo"
@@ -480,22 +450,7 @@
     <ArticulosProduccion
       v-model="dialogArticuloProduccion"
       :id-empresa="idEmpresa"
-      :id-bodega="idBodegaConsumoActiva"
-      :id-tercero="idTerceroConsumoActivo"
       @seleccionar="onArticuloSeleccionado"
-    />
-
-    <TalleresSeleccionar
-      v-model="dialogTercero"
-      :id-empresa="idEmpresa"
-      @seleccionar="onTerceroSeleccionado"
-    />
-
-    <!-- Propietario de la bolsa RESERVADO: el cliente que dejo la pieza para fundir. -->
-    <ClientesSeleccionar
-      v-model="dialogCliente"
-      :id-empresa="idEmpresa"
-      @seleccionar="onTerceroSeleccionado"
     />
 
     <ArticuloNuevoDialog
@@ -520,9 +475,6 @@ import { useAuthStore } from '@/stores/auth'
 import { useCatalogosStore } from '@/stores/catalogos'
 import ArticulosSeleccionar from '@/components/common/ArticulosSeleccionar.vue'
 import ArticulosProduccion from '@/views/Inventario/Articulos/ArticulosProduccion.vue'
-import TalleresSeleccionar from '@/views/Talleres/TalleresSeleccionar.vue'
-import ClientesSeleccionar from '@/views/Clientes/ClientesSeleccionar.vue'
-import existenciaService from '@/services/existenciaService'
 import ArticuloNuevoDialog from '@/views/Inventario/Articulos/ArticuloNuevoDialog.vue'
 import ProductoNuevoDialog from '@/views/Inventario/Productos/ProductoNuevoDialog.vue'
 
@@ -532,8 +484,6 @@ export default {
   components: {
     ArticulosSeleccionar,
     ArticulosProduccion,
-    TalleresSeleccionar,
-    ClientesSeleccionar,
     ArticuloNuevoDialog,
     ProductoNuevoDialog
   },
@@ -553,19 +503,15 @@ export default {
       guardando: false,
       dialogArticulo: false,
       dialogArticuloProduccion: false,
-      dialogTercero: false,
-      dialogCliente: false,
       dialogArticuloNuevo: false,
       dialogProductoNuevo: false,
       // { tabla: 'consumos' | 'producidos', indice: n } o null. La tabla hace falta porque hay
       // dos y el indice por si solo es ambiguo.
       filaActiva: null,
-      // Para el selector de terceros, que solo lo usan los consumos: guarda el indice.
-      indicePropietario: null,
       opcionesBolsa: [
-        { valor: 'DISPONIBLE', texto: 'Disponible' },
-        { valor: 'RECIBIDO_DE_TALLER', texto: 'Recibido de taller' },
-        { valor: 'RESERVADO', texto: 'Reservado (pieza del cliente)' }
+        { valor: 'DISPONIBLE', texto: 'Disponible', color: 'success' },
+        { valor: 'RECIBIDO_DE_TALLER', texto: 'Recibido de taller', color: 'indigo' },
+        { valor: 'RESERVADO', texto: 'Reservado (cliente)', color: 'deep-orange' }
       ]
     }
   },
@@ -582,15 +528,6 @@ export default {
     },
     esAdministrador() {
       return this.authStore.rol === 'ADMINISTRADOR'
-    },
-    idBodegaConsumoActiva() {
-      if (this.filaActiva?.tabla !== 'consumos') return null
-      return this.consumos[this.filaActiva.indice]?.idBodega ?? null
-    },
-    idTerceroConsumoActivo() {
-      if (this.filaActiva?.tabla !== 'consumos') return null
-      const fila = this.consumos[this.filaActiva.indice]
-      return fila?.BolsaEstado === 'RECIBIDO_DE_TALLER' ? fila.idPropietario : null
     },
     // Lo ya escrito en la fila, para reabrir el dialogo y corregir en vez de empezar de cero.
     articuloNuevoInicial() {
@@ -637,11 +574,8 @@ export default {
       // Si no se limpian, apuntarian a indices de los arreglos viejos y los callbacks de los
       // dialogos leerian una fila undefined.
       this.filaActiva = null
-      this.indicePropietario = null
       this.dialogArticulo = false
       this.dialogArticuloProduccion = false
-      this.dialogTercero = false
-      this.dialogCliente = false
       this.dialogArticuloNuevo = false
     }
   },
@@ -691,18 +625,20 @@ export default {
       await this.cargarBodegas()
     },
 
+    // Bodega, bolsa y propietario los llena onArticuloSeleccionado con la fila elegida.
     agregarConsumo() {
       this.consumos.push({
         idBodega: null,
+        bodegaNombre: '',
         idArticulo: null,
         articuloNombre: '',
         articuloSKU: '',
-        BolsaEstado: 'DISPONIBLE',
+        BolsaEstado: null,
         idPropietario: null,
         propietarioNombre: '',
         Cantidad: 1,
         CostoUnitario: null,
-        // Solo RESERVADO: lo que el cliente tiene en esa bodega, para no pasarse
+        // Lo que hay en esa bolsa: tope de la cantidad
         cantidadDisponible: null
       })
     },
@@ -725,55 +661,23 @@ export default {
       // Tras el splice el indice puede apuntar fuera del arreglo o a otra fila, y los callbacks
       // de los dialogos lo dereferencian: dejarlo puesto revienta el guardado o el render.
       this.filaActiva = null
-      this.indicePropietario = null
-    },
-
-    // RECIBIDO_DE_TALLER lleva el taller y RESERVADO el cliente: al cambiar de bolsa el
-    // propietario elegido ya no sirve (y con DISPONIBLE no debe viajar ninguno).
-    onBolsaCambiada(fila) {
-      this.limpiarArticulo(fila)
-      fila.idPropietario = null
-      fila.propietarioNombre = ''
     },
 
     bolsaConPropietario(bolsa) {
       return bolsa === 'RECIBIDO_DE_TALLER' || bolsa === 'RESERVADO'
     },
 
-    limpiarArticulo(fila) {
-      fila.idArticulo = null
-      fila.articuloNombre = ''
-      fila.articuloSKU = ''
-      fila.CostoUnitario = null
-      fila.Cantidad = 1
-      fila.cantidadDisponible = null
+    infoBolsa(valor) {
+      return this.opcionesBolsa.find((b) => b.valor === valor) || { texto: valor || '-', color: 'grey' }
     },
 
     abrirSelectorArticulo(tabla, indice) {
-      if (tabla === 'consumos') {
-        const fila = this.consumos[indice]
-        if (!Number.isInteger(Number(fila?.idBodega)) || Number(fila.idBodega) <= 0) {
-          Swal.fire('Atención', 'Seleccione una bodega para el consumo', 'warning')
-          return
-        }
-        // Sin propietario el selector pediria la bolsa DISPONIBLE (idTercero null) y se
-        // elegiria material de una bolsa distinta a la indicada en la fila.
-        if (this.bolsaConPropietario(fila.BolsaEstado) && !fila.idPropietario) {
-          Swal.fire('Atención', 'Seleccione el propietario antes de elegir el artículo', 'warning')
-          return
-        }
-        this.filaActiva = { tabla, indice }
-        // getproduccionarticulo solo trae DISPONIBLE y RECIBIDO_DE_TALLER: para RESERVADO se
-        // elige del catalogo y despues se comprueba la existencia del cliente.
-        if (fila.BolsaEstado === 'RESERVADO') {
-          this.dialogArticulo = true
-        } else {
-          this.dialogArticuloProduccion = true
-        }
-        return
-      }
       this.filaActiva = { tabla, indice }
-      this.dialogArticulo = true
+      if (tabla === 'consumos') {
+        this.dialogArticuloProduccion = true
+      } else {
+        this.dialogArticulo = true
+      }
     },
 
     onArticuloSeleccionado(art) {
@@ -784,15 +688,19 @@ export default {
       fila.idArticulo = art.artId
       fila.articuloNombre = art.artNombre || art.rtNombre || ''
       fila.articuloSKU = art.artSKU || ''
-      if (tabla === 'consumos' && fila.BolsaEstado === 'RESERVADO') {
-        this.filaActiva = null
-        this.cargarReservado(fila)
-        return
-      }
       if (tabla === 'consumos') {
+        // La fila de /getproduccionarticulo es UNA bolsa: de ella salen bodega, bolsa y dueño.
+        fila.idBodega = art.artBodegaId
+        fila.bodegaNombre = art.artBodegaNombre || ''
+        fila.BolsaEstado = art.artBolsa
+        fila.idPropietario = this.bolsaConPropietario(art.artBolsa) ? art.artPropietarioId : null
+        fila.propietarioNombre = this.bolsaConPropietario(art.artBolsa) ? (art.artPropietarioNombre || '') : ''
         const disponible = Number(art.artCantidadDisponible)
+        fila.cantidadDisponible = Number.isFinite(disponible) ? this.redondearCantidad(disponible) : null
+        // Por defecto 1, salvo que la bolsa tenga menos: entonces lo que haya
+        fila.Cantidad = fila.cantidadDisponible !== null && fila.cantidadDisponible < 1 ? fila.cantidadDisponible : 1
         const costo = Number(art.artCostoUnitario)
-        fila.Cantidad = Number.isFinite(disponible) ? this.redondearCantidad(disponible) : 0
+        // RESERVADO no guarda costo: si no viene queda vacio para que el usuario lo escriba (vacio = 0)
         fila.CostoUnitario = art.artCostoUnitario === null || art.artCostoUnitario === undefined ||
           art.artCostoUnitario === '' || !Number.isFinite(costo)
           ? null
@@ -824,84 +732,31 @@ export default {
       this.filaActiva = null
     },
 
-    // Busca la bolsa RESERVADO de ESE cliente en ESA bodega. Si no hay, se descarta el articulo:
-    // la orden se caeria con "Existencia insuficiente en la bolsa RESERVADO".
-    async cargarReservado(fila) {
-      const idArticulo = fila.idArticulo
-      try {
-        const { data } = await existenciaService.getExistenciasArticulo({
-          idEmpresa: this.idEmpresa,
-          idArticulo: Number(idArticulo)
-        })
-        // La fila pudo cambiar mientras llegaba la respuesta
-        if (fila.idArticulo !== idArticulo) return
-        const bolsa = (data.data || []).find((e) =>
-          e.existBolsa === 'RESERVADO' &&
-          Number(e.existBodegaId) === Number(fila.idBodega) &&
-          Number(e.existPropietarioId) === Number(fila.idPropietario)
-        )
-        const disponible = Number(bolsa?.existCantidad)
-        if (!bolsa || !(disponible > 0)) {
-          const articulo = fila.articuloNombre
-          this.limpiarArticulo(fila)
-          Swal.fire(
-            'Atención',
-            `${fila.propietarioNombre} no tiene "${articulo}" reservado en esa bodega`,
-            'warning'
-          )
-          return
-        }
-        fila.cantidadDisponible = this.redondearCantidad(disponible)
-        fila.Cantidad = fila.cantidadDisponible
-      } catch (error) {
-        this.limpiarArticulo(fila)
-        Swal.fire('Error', this.mensajeError(error, 'No se pudo consultar la existencia reservada'), 'error')
-      }
-    },
-
-    abrirSelectorTercero(indice) {
-      this.indicePropietario = indice
-      if (this.consumos[indice]?.BolsaEstado === 'RESERVADO') {
-        this.dialogCliente = true
-      } else {
-        this.dialogTercero = true
-      }
-    },
-
-    onTerceroSeleccionado(tercero) {
-      if (this.indicePropietario === null) return
-      const fila = this.consumos[this.indicePropietario]
-      if (!fila) return
-      fila.idPropietario = tercero.Id
-      fila.propietarioNombre = tercero.Nombre
-      this.limpiarArticulo(fila)
-      this.indicePropietario = null
-    },
-
     // Se valida aqui para no gastar un viaje en un 400 evitable, y para poder decir QUE fila de
     // QUE tabla esta mal: el backend solo diria que el payload es invalido.
     validar() {
       if (!this.consumos.length) return 'Agregue al menos un artículo fundido'
       if (!this.producidos.length) return 'Agregue al menos un artículo producido'
 
+      // Lo pedido de una misma bolsa en varias filas se suma: entre todas no pueden pasar lo que hay.
+      const usadoPorBolsa = {}
       for (let i = 0; i < this.consumos.length; i += 1) {
         const fila = this.consumos[i]
         const n = i + 1
-        if (!fila.idBodega) return `Elija la bodega del consumo ${n}`
-        if (!fila.idArticulo) return `Elija el artículo del consumo ${n}`
-        if (!fila.BolsaEstado) return `Elija la bolsa del consumo ${n}`
-        if (fila.BolsaEstado === 'RECIBIDO_DE_TALLER' && !fila.idPropietario) {
-          return `Elija el propietario del consumo ${n}: con la bolsa Recibido de taller es obligatorio`
-        }
-        if (fila.BolsaEstado === 'RESERVADO' && !fila.idPropietario) {
-          return `Elija el cliente del consumo ${n}: con la bolsa Reservado es obligatorio`
+        if (!fila.idArticulo || !fila.idBodega || !fila.BolsaEstado) return `Elija el artículo del consumo ${n}`
+        if (this.bolsaConPropietario(fila.BolsaEstado) && !fila.idPropietario) {
+          return `El consumo ${n} no tiene propietario: vuelva a elegir el artículo`
         }
         const errorCantidad = this.validarCantidad(fila.Cantidad, `La cantidad del consumo ${n}`)
         if (errorCantidad) return errorCantidad
-        if (fila.BolsaEstado === 'RESERVADO') {
-          if (fila.cantidadDisponible !== null && Number(fila.Cantidad) > fila.cantidadDisponible) {
-            return `La cantidad del consumo ${n} supera lo reservado por el cliente (${fila.cantidadDisponible})`
+        if (fila.cantidadDisponible !== null) {
+          const clave = `${fila.idArticulo}-${fila.idBodega}-${fila.BolsaEstado}-${fila.idPropietario ?? 0}`
+          usadoPorBolsa[clave] = this.redondearCantidad((usadoPorBolsa[clave] || 0) + Number(fila.Cantidad))
+          if (usadoPorBolsa[clave] > fila.cantidadDisponible) {
+            return `La cantidad del consumo ${n} supera lo disponible en esa bolsa (${fila.cantidadDisponible})`
           }
+        }
+        if (fila.BolsaEstado === 'RESERVADO') {
           const costo = fila.CostoUnitario
           if (costo !== null && costo !== '' && !(Number(costo) >= 0)) {
             return `El costo unitario del consumo ${n} debe ser mayor o igual a cero`

@@ -15,7 +15,7 @@ export default {
     return http.post('/articulo/getidarticulo', payload)
   },
   update(payload) {
-    // ⚠️ Ruta NO confirmada en el documento — verificar con tu hermano
+    // Ruta NO confirmada en el documento — verificar con tu hermano
     // Propiedades: [{ idPropiedad, idUnidadMedida (nullable), Valor }]
     // payload: { idEmpresa, idArticulo, idProducto, Nombre, Descripcion, PrecioVentaUnitario, Vender, Estado, Propiedades }
     return http.put('/articulo/updatearticulo', payload)
@@ -36,11 +36,12 @@ export default {
   },
 
   getParaProduccion(payload) {
-    // payload: { idEmpresa, idBodega, idTercero, campoOrdenar, orden, pagina, textoFiltro }
-    // idBodega es OBLIGATORIO (bodega activa de la empresa).
-    // idTercero: null o 0 -> bolsa DISPONIBLE; > 0 -> bolsa RECIBIDO_DE_TALLER de ese tercero.
+    // payload: { idEmpresa, idBodega, bolsa, idTercero, campoOrdenar, orden, pagina, textoFiltro }
+    // idBodega: null/0 = todas las activas. bolsa: null/'' = DISPONIBLE, RESERVADO y RECIBIDO_DE_TALLER.
+    // idTercero: null/0 = todos (se ignora con bolsa DISPONIBLE).
     // campoOrdenar -> 1:Nombre, 2:SKU, 4:FechaCreacion (el 3 lo rechaza esta ruta)
-    // Respuesta: { cantData, data: [{ artId, artSKU, artNombre, ..., artCostoUnitario (cadena o null), artCantidadDisponible }] }
+    // Respuesta: UNA FILA POR BOLSA { artId, artSKU, artNombre, ..., artCostoUnitario (cadena o null),
+    //   artCantidadDisponible, artBodegaId, artBodegaNombre, artBolsa, artPropietarioId, artPropietarioNombre }
     // Usado por ArticulosProduccion.vue (consumos de la orden de produccion)
     return http.post('/articulo/getproduccionarticulo', payload)
   }

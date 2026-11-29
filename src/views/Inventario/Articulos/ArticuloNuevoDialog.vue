@@ -9,11 +9,7 @@
       <v-divider />
 
       <v-card-text class="pt-4">
-        <p class="text-caption text-medium-emphasis mb-4">
-          El artículo nace sin precio de venta y marcado como no vendible: la compra sólo registra
-          el costo. El precio se fija después, en la pantalla de Artículos, cuando la pieza ya fue
-          avaluada.
-        </p>
+        <p class="text-caption text-medium-emphasis mb-4">{{ aviso }}</p>
 
         <div class="mb-1 text-subtitle-2">Producto</div>
         <div class="d-flex ga-2 mb-4">
@@ -257,7 +253,14 @@ export default {
     modelValue: { type: Boolean, default: false },
     idEmpresa: { type: [Number, String], required: true },
     // lo ya escrito para esta linea, para poder reabrir y corregir en vez de empezar de cero
-    valorInicial: { type: Object, default: null }
+    valorInicial: { type: Object, default: null },
+    // texto de ayuda arriba del formulario; cada pantalla que lo usa puede cambiarlo
+    aviso: {
+      type: String,
+      default:
+        'El artículo nace sin precio de venta y marcado como no vendible: la compra sólo registra ' +
+        'el costo. El precio se fija después, en la pantalla de Artículos, cuando la pieza ya fue avaluada.'
+    }
   },
 
   emits: ['update:modelValue', 'guardar'],

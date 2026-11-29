@@ -84,6 +84,15 @@
       >
         Cambiar estado de inventario
       </v-btn>
+      <!-- newgasto con VENTA exige la venta activa; solo vincula el gasto, no toca la venta -->
+      <v-btn
+        v-if="venta && esActiva"
+        variant="tonal"
+        prepend-icon="mdi-receipt-text-plus"
+        @click="nuevoGasto"
+      >
+        Nuevo gasto
+      </v-btn>
     </div>
 
     <div v-if="cargando" class="text-center py-12">
@@ -876,6 +885,14 @@ export default {
       } catch (error) {
         Swal.fire('Error', this.mensajeError(error, 'No se pudo borrar la cuota'), 'error')
       }
+    },
+
+    // GastosForm lee el origen de la query; al guardar hace router.back() y esta ficha se recarga.
+    nuevoGasto() {
+      this.$router.push({
+        name: 'GastosNuevo',
+        query: { tipoOrigen: 'VENTA', idOrigen: String(this.venta.ventaId) }
+      })
     },
 
     abrirEstadoPago() {

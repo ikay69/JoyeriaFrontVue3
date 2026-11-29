@@ -316,7 +316,18 @@ const routes = [
       },
 
       // Prestamos / Empenos / Pagos
-      { path: 'prestamos', name: 'Prestamos', component: () => import('@/views/Prestamos/Prestamos.vue') },
+      { path: 'prestamos', name: 'Prestamos', component: () => import('@/views/Prestamos/PrestamosList.vue') },
+      {
+        path: 'prestamos/nuevo',
+        name: 'PrestamosNuevo',
+        component: () => import('@/views/Prestamos/PrestamosForm.vue')
+      },
+      {
+        path: 'prestamos/:EmpId/:PresId',
+        name: 'PrestamosDetalle',
+        component: () => import('@/views/Prestamos/PrestamosDetalle.vue'),
+        props: true
+      },
       { path: 'empenos', name: 'Empenos', component: () => import('@/views/Empenos/EmpenosList.vue') },
       { path: 'empenos/nuevo', name: 'EmpenosNuevo', component: () => import('@/views/Empenos/EmpenosForm.vue') },
       {

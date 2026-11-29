@@ -111,6 +111,12 @@
       :id-empresa="idEmpresa"
       @seleccionar="onOrdenProduccionSeleccionada"
     />
+
+    <PrestamosSeleccionar
+      v-model="dialogPrestamo"
+      :id-empresa="idEmpresa"
+      @seleccionar="onPrestamoSeleccionado"
+    />
   </v-container>
 </template>
 
@@ -122,22 +128,30 @@ import { useAuthStore } from '@/stores/auth'
 import ComprasSeleccionar from '@/views/Compras/ComprasSeleccionar.vue'
 import VentasSeleccionar from '@/views/Ventas/VentasSeleccionar.vue'
 import OrdenProduccionSeleccionar from '@/views/OrdenProduccion/OrdenProduccionSeleccionar.vue'
+import PrestamosSeleccionar from '@/views/Prestamos/PrestamosSeleccionar.vue'
 
 export default {
   name: 'GastosForm',
 
-  components: { ComprasSeleccionar, VentasSeleccionar, OrdenProduccionSeleccionar },
+  components: { ComprasSeleccionar, VentasSeleccionar, OrdenProduccionSeleccionar, PrestamosSeleccionar },
 
   data() {
+    // Origen precargado desde otra pantalla (?tipoOrigen=PRESTAMO&idOrigen=6). Se fija aqui y no
+    // en created(): el watcher de tipoOrigen borraria el idOrigen.
+    const { tipoOrigen: tipoQuery, idOrigen: idQuery } = this.$route.query
+    const origenesValidos = ['CUOTA_COMPRA', 'COMPRA', 'VENTA', 'PRODUCCION', 'PRESTAMO']
+    const idQueryNum = Number(idQuery)
+    const origenInicial = origenesValidos.includes(tipoQuery) && Number.isInteger(idQueryNum) && idQueryNum > 0
     return {
       idTipoGasto: null,
       monto: '',
       metodoPago: 'EFECTIVO',
-      tipoOrigen: null,
-      idOrigen: '',
+      tipoOrigen: origenInicial ? tipoQuery : null,
+      idOrigen: origenInicial ? idQueryNum : '',
       dialogCompras: false,
       dialogVentas: false,
       dialogProduccion: false,
+      dialogPrestamo: false,
       descripcion: '',
 
       listaTiposGasto: [],
@@ -152,7 +166,9 @@ export default {
         { valor: 'CUOTA_COMPRA', texto: 'Cuota de compra' },
         { valor: 'COMPRA', texto: 'Compra' },
         { valor: 'VENTA', texto: 'Venta' },
-        { valor: 'PRODUCCION', texto: 'Fundición de material' }
+        { valor: 'PRODUCCION', texto: 'Fundición de material' },
+        // Solo vincula: no cambia el saldo ni el estado del prestamo (no puede estar ANULADO)
+        { valor: 'PRESTAMO', texto: 'Préstamo' }
       ],
 
       reglas: {
@@ -182,7 +198,8 @@ export default {
         CUOTA_COMPRA: 'Buscar compra para la cuota',
         COMPRA: 'Buscar compra',
         VENTA: 'Buscar venta',
-        PRODUCCION: 'Buscar orden de producción'
+        PRODUCCION: 'Buscar orden de producción',
+        PRESTAMO: 'Buscar préstamo'
       }[this.tipoOrigen] || 'Buscar origen'
     }
   },
@@ -198,6 +215,7 @@ export default {
       this.dialogCompras = false
       this.dialogVentas = false
       this.dialogProduccion = false
+      this.dialogPrestamo = false
     }
   },
 
@@ -234,7 +252,13 @@ export default {
         this.dialogVentas = true
       } else if (this.tipoOrigen === 'PRODUCCION') {
         this.dialogProduccion = true
+      } else if (this.tipoOrigen === 'PRESTAMO') {
+        this.dialogPrestamo = true
       }
+    },
+
+    onPrestamoSeleccionado(prestamo) {
+      this.idOrigen = prestamo.presId
     },
 
     onVentaSeleccionada(venta) {

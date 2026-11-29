@@ -139,7 +139,21 @@
       </v-card>
 
       <v-card class="pa-6 mb-4" elevation="1">
-        <div class="text-subtitle-2 mb-3">Gastos de la orden</div>
+        <div class="d-flex align-center justify-space-between mb-3">
+          <span class="text-subtitle-2">Gastos de la orden</span>
+          <!-- El backend lo aceptaria en una orden anulada, pero no tiene sentido sumarle gastos -->
+          <v-btn
+            color="primary"
+            variant="tonal"
+            size="small"
+            prepend-icon="mdi-receipt-text-plus"
+            :disabled="!activa"
+            :title="activa ? 'Registrar un gasto de esta orden' : 'La orden está anulada'"
+            @click="nuevoGasto"
+          >
+            Nuevo gasto
+          </v-btn>
+        </div>
 
         <div style="overflow-x: auto;">
           <v-table density="compact">
@@ -394,6 +408,14 @@ export default {
       } finally {
         this.anulando = false
       }
+    },
+
+    // GastosForm lee el origen de la query; al guardar hace router.back() y esta ficha se recarga.
+    nuevoGasto() {
+      this.$router.push({
+        name: 'GastosNuevo',
+        query: { tipoOrigen: 'PRODUCCION', idOrigen: String(this.orden.ordId) }
+      })
     },
 
     gastoActivo(gasto) {

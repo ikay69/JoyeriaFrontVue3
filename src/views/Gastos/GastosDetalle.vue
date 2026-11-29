@@ -152,6 +152,14 @@ const ORIGENES_CON_DETALLE = {
     ruta: 'OrdenProduccionDetalle',
     parametro: 'OrdId',
     motivoNoDisponible: 'No hay una orden de producción de origen válida para abrir'
+  },
+  PRESTAMO: {
+    etiqueta: 'Préstamo',
+    boton: 'Ver préstamo',
+    icono: 'mdi-swap-horizontal-bold',
+    ruta: 'PrestamosDetalle',
+    parametro: 'PresId',
+    motivoNoDisponible: 'No hay un préstamo de origen válido para abrir'
   }
 }
 

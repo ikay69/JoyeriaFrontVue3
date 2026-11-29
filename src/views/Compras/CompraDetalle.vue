@@ -88,6 +88,30 @@
           </v-btn>
         </v-col>
 
+        <!-- COMPRA solo vincula el gasto (flete...). CUOTA_COMPRA ademas mueve la cartera: solo en
+             credito y sin estar COMPLETA, igual que valida el backend. Los dos exigen compra activa. -->
+        <v-col cols="12" md="4">
+          <v-menu v-if="compra && esActiva && puedePagarCuota">
+            <template #activator="{ props }">
+              <v-btn v-bind="props" variant="tonal" prepend-icon="mdi-receipt-text-plus" append-icon="mdi-menu-down">
+                Nuevo gasto
+              </v-btn>
+            </template>
+            <v-list density="compact">
+              <v-list-item prepend-icon="mdi-receipt-text-outline" title="Gasto de la compra" @click="nuevoGasto('COMPRA')" />
+              <v-list-item prepend-icon="mdi-cash-check" title="Pago de cuota" @click="nuevoGasto('CUOTA_COMPRA')" />
+            </v-list>
+          </v-menu>
+          <v-btn
+            v-else-if="compra && esActiva"
+            variant="tonal"
+            prepend-icon="mdi-receipt-text-plus"
+            @click="nuevoGasto('COMPRA')"
+          >
+            Nuevo gasto
+          </v-btn>
+        </v-col>
+
       </v-row>
     </div>
 
@@ -583,6 +607,10 @@ export default {
     esCredito() {
       return this.compra?.compraTipoCompra === 'CREDITO'
     },
+    // newgasto rechaza CUOTA_COMPRA si la compra es de contado o ya esta COMPLETA
+    puedePagarCuota() {
+      return this.esCredito && String(this.compra?.compraEstadoPago || '').toUpperCase() !== 'COMPLETO'
+    },
     // El mockup pide "CC 1234 PEPE GARNCA": tipo de documento, numero y nombre, en ese orden.
     terceroCompleto() {
       if (!this.compra) return '-'
@@ -852,6 +880,14 @@ export default {
             : Number(this.compra.compraValorCuota)
       }
       this.dialogCredito = true
+    },
+
+    // GastosForm lee el origen de la query; al guardar hace router.back() y esta ficha se recarga.
+    nuevoGasto(tipoOrigen) {
+      this.$router.push({
+        name: 'GastosNuevo',
+        query: { tipoOrigen, idOrigen: String(this.compra.compraId) }
+      })
     },
 
     abrirEstadoPago() {

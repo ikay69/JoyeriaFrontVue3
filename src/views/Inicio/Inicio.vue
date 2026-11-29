@@ -58,7 +58,9 @@ export default {
         { texto: 'Venta', ruta: 'VentasNuevo2', icono: 'mdi-cash-register' },
         { texto: 'Pago de cliente', ruta: 'PagosNuevo', icono: 'mdi-cash-multiple' },
         { texto: 'Compra', ruta: 'CompraNueva', icono: 'mdi-cart-plus' },
-        { texto: 'Gasto', ruta: 'GastosNuevo', icono: 'mdi-receipt-text-plus' }
+        { texto: 'Gasto', ruta: 'GastosNuevo', icono: 'mdi-receipt-text-plus' },
+        { texto: 'Empeños', ruta: 'EmpenosNuevo', icono: 'mdi-hand-coin' },
+        { texto: 'Préstamos', ruta: 'PrestamosNuevo', icono: 'mdi-swap-horizontal-bold' }
       ],
       dialogApartarJoya: false
     }
