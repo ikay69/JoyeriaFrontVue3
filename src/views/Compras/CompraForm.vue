@@ -430,6 +430,17 @@
       </v-form>
     </v-card>
 
+    <!-- Solo informativo: las clausulas las copia el BACKEND de CLAUCONTCOMPRA al guardar (el front
+         no manda nada). getvalorconfiguracion da confValor "" si no existe, esta inactiva o esta
+         vacia: en esos tres casos no se muestra nada. -->
+    <v-card v-if="clausulas" class="pa-6 mt-4" elevation="1">
+      <div class="text-subtitle-2 mb-1">Cláusulas del contrato</div>
+      <div class="text-caption text-medium-emphasis mb-2">
+        Se agregan automáticamente al guardar la compra.
+      </div>
+      <div class="clausulas text-body-2">{{ clausulas }}</div>
+    </v-card>
+
     <TercerosSeleccionar
       v-model="dialogTercero"
       :id-empresa="idEmpresa"
@@ -466,6 +477,7 @@
 <script>
 import Swal from 'sweetalert2'
 import compraService from '@/services/compraService'
+import configuracionService from '@/services/configuracionService'
 import { imprimirContratoCompra } from '@/utils/contratoCompraPdf'
 import TercerosSeleccionar from '@/components/common/TercerosSeleccionar.vue'
 import ProveedoresFormDialog from '@/views/Proveedores/ProveedoresFormDialog.vue'
@@ -475,6 +487,9 @@ import ProductoNuevoDialog from '@/views/Inventario/Productos/ProductoNuevoDialo
 import { useAuthStore } from '@/stores/auth'
 import { useCatalogosStore } from '@/stores/catalogos'
 
+// Configuracion (Administracion > Configuraciones) con el texto de las clausulas del contrato
+const CODIGO_CLAUSULAS = 'CLAUCONTCOMPRA'
+
 export default {
   name: 'CompraForm',
 
@@ -482,6 +497,8 @@ export default {
 
   data() {
     return {
+      // Solo para mostrar. '' = la configuracion no existe, esta inactiva o esta vacia
+      clausulas: '',
       dialogTercero: false,
       dialogProveedorForm: false,
       proveedorParaEditar: null,
@@ -611,6 +628,7 @@ export default {
       this.valorCuota = null
       this.cuotas = []
       this.cuotasEditadas = false
+      this.cargarClausulas()
     },
 
     tipoCompra(valor) {
@@ -635,9 +653,28 @@ export default {
   created() {
     this.cargarBodegas()
     this.agregarLinea()
+    this.cargarClausulas()
   },
 
   methods: {
+    // Solo para mostrar. getvalorconfiguracion nunca da error por no encontrarla: si no existe o
+    // esta inactiva responde confTipoValor ''; si esta vacia, confValor ''. Si la consulta falla no
+    // se muestra nada: el backend aplica las clausulas igual al guardar.
+    async cargarClausulas() {
+      const idEmpresa = Number(this.idEmpresa)
+      this.clausulas = ''
+      if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) return
+      try {
+        const { data } = await configuracionService.getValor({ idEmpresa, Codigo: CODIGO_CLAUSULAS })
+        // Si mientras respondia se cambio de empresa, no pisar las de la nueva
+        if (Number(this.idEmpresa) !== idEmpresa) return
+        if (!data?.data?.confTipoValor) return
+        this.clausulas = String(data.data.confValor ?? '').trim()
+      } catch {
+        // se deja sin mostrar
+      }
+    },
+
     // Se redondea a dos decimales antes de mostrar Y antes de comparar. Sin esto,
     // 620000 - 0 - 619999.99 da 0.010000000046566129 y el usuario ve eso en el campo Saldo.
     redondear(valor) {
@@ -1068,6 +1105,11 @@ export default {
 </script>
 
 <style scoped>
+.clausulas {
+  white-space: pre-line;
+  word-break: break-word;
+}
+
 /* El encabezado toma el mismo primary del tema definido en src/plugins/vuetify.js */
 .tabla-listado :deep(.v-table__wrapper > table > thead > tr > th) {
   background-color: rgb(var(--v-theme-primary));

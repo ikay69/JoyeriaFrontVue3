@@ -370,10 +370,14 @@
         </div>
       </v-card>
 
-      <!-- Copia congelada de las clausulas con que se creo el empeño; null en los anteriores al 2026-11-25 -->
-      <v-card v-if="clausulas" class="mt-5 pa-5" elevation="1">
+      <!-- Copia congelada que el servidor tomo de CLAUCONTEMPENO al crear el empeño. null si en ese
+           momento no existia, estaba inactiva o vacia (y en los anteriores al 2026-11-25). -->
+      <v-card class="mt-5 pa-5" elevation="1">
         <div class="text-subtitle-1 font-weight-medium mb-2">Cláusulas del contrato</div>
-        <div class="clausulas text-body-2">{{ clausulas }}</div>
+        <div v-if="clausulas" class="clausulas text-body-2">{{ clausulas }}</div>
+        <div v-else class="text-body-2 text-medium-emphasis">
+          Este empeño se registró sin cláusulas.
+        </div>
       </v-card>
     </template>
 

@@ -20,7 +20,8 @@ import {
   celda,
   datosContacto,
   parrafoMixto,
-  pieRedes
+  pieRedes,
+  dibujarClausulas
 } from '@/utils/empenoPdf'
 
 // Contrato de compra directa (venta pura y simple, art. 1849 C.C.). Sigue la estructura de
@@ -338,6 +339,13 @@ export async function generarPdfContratoCompra({ compra, empresa, ciudadDocument
   doc.setFontSize(8)
   doc.setTextColor(...COLOR_SUAVE)
   doc.text('HUELLA', xHuella + anchoHuella / 2, yFirmas + altoFirmas - 3, { align: 'center' })
+
+  // ---- Clausulas (compraClausulas, copia que el backend tomo de CLAUCONTCOMPRA): hoja(s) nueva(s),
+  // solo si vienen llenas ----
+  const clausulas = String(compra.compraClausulas ?? '').trim()
+  if (clausulas) {
+    dibujarClausulas(doc, clausulas, { codigo: numero, margen, anchoUtil, limiteInferior: alto - 22 })
+  }
 
   // ---- Pie: redes de la empresa y numero de pagina ----
   const redes = [

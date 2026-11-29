@@ -304,21 +304,14 @@
       </v-form>
     </v-card>
 
-    <!-- Clausulas del contrato: salen de la configuracion CLAUCONTEMPENO. Solo se muestran si
-         tienen valor; se guardan como copia en el empeño y se imprimen en hoja aparte del PDF. -->
-    <v-alert
-      v-if="errorClausulas"
-      type="warning"
-      variant="tonal"
-      class="mt-4"
-    >
-      No se pudieron cargar las cláusulas del contrato. Si guarda así, el empeño queda sin cláusulas.
-      <template #append>
-        <v-btn variant="text" :loading="cargandoClausulas" @click="cargarClausulas">Reintentar</v-btn>
-      </template>
-    </v-alert>
-    <v-card v-else-if="clausulas" class="pa-6 mt-4" elevation="1">
-      <div class="text-subtitle-2 mb-2">Cláusulas del contrato</div>
+    <!-- Solo informativo: las clausulas las copia el SERVIDOR de CLAUCONTEMPENO al guardar (el front
+         ya no las manda). getvalorconfiguracion da confValor "" si no existe, esta inactiva o esta
+         vacia: en esos tres casos no se muestra nada. -->
+    <v-card v-if="clausulas" class="pa-6 mt-4" elevation="1">
+      <div class="text-subtitle-2 mb-1">Cláusulas del contrato</div>
+      <div class="text-caption text-medium-emphasis mb-2">
+        Se agregan automáticamente al guardar el empeño.
+      </div>
       <div class="clausulas text-body-2">{{ clausulas }}</div>
     </v-card>
 
@@ -396,10 +389,8 @@ export default {
       metodoPago: 'EFECTIVO',
       lineas: [],
       bodegas: [],
-      // '' = la configuracion no existe, esta inactiva o esta vacia: el empeño va sin clausulas
+      // Solo para mostrar. '' = la configuracion no existe, esta inactiva o esta vacia
       clausulas: '',
-      cargandoClausulas: false,
-      errorClausulas: false,
       guardando: false,
       generandoVistaPrevia: false,
       siguienteKey: 1,
@@ -456,22 +447,22 @@ export default {
   methods: {
     // getvalorconfiguracion nunca da error por no encontrarla: si no existe, esta inactiva o
     // vacia responde confValor ''. Lo pueden llamar ADMINISTRADOR y VENDEDOR.
+    // Es solo informativo: si la consulta falla no se muestra nada (el servidor aplica las
+    // clausulas igual al guardar).
     async cargarClausulas() {
       const idEmpresa = Number(this.idEmpresa)
       this.clausulas = ''
-      this.errorClausulas = false
       if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) return
 
-      this.cargandoClausulas = true
       try {
         const { data } = await configuracionService.getValor({ idEmpresa, Codigo: CODIGO_CLAUSULAS })
         // Si mientras respondia se cambio de empresa, no pisar las de la nueva
         if (Number(this.idEmpresa) !== idEmpresa) return
-        this.clausulas = String(data?.data?.confValor ?? '').trim()
+        // confTipoValor '' = no existe o esta inactiva; confValor '' = vacia
+        if (!data?.data?.confTipoValor) return
+        this.clausulas = String(data.data.confValor ?? '').trim()
       } catch {
-        if (Number(this.idEmpresa) === idEmpresa) this.errorClausulas = true
-      } finally {
-        this.cargandoClausulas = false
+        // se deja sin mostrar
       }
     },
 
@@ -825,8 +816,7 @@ export default {
         MetodoPago: this.metodoPago,
         MontoInicial: this.montoInicial,
         idEmpenoOrigen: String(this.idEmpenoOrigen ?? '').trim() === '' ? null : Number(this.idEmpenoOrigen),
-        // El backend guarda una copia congelada; null = sin clausulas.
-        Clausulas: this.clausulas || null,
+        // Sin Clausulas ni AplicarClausulas: el servidor las toma de CLAUCONTEMPENO y si vienen da 400.
         Articulos: this.armarArticulos()
       }
 

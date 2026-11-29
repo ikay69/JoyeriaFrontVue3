@@ -302,6 +302,16 @@
         </p>
       </v-card>
 
+      <!-- Copia congelada que el backend tomo de CLAUCONTCOMPRA al registrar la compra. null si en
+           ese momento no existia, estaba inactiva o vacia (y en las compras anteriores). -->
+      <v-card class="pa-6 mb-4" elevation="1">
+        <div class="text-subtitle-2 mb-3">Cláusulas del contrato</div>
+        <div v-if="clausulas" class="clausulas text-body-2">{{ clausulas }}</div>
+        <div v-else class="text-body-2 text-medium-emphasis">
+          Esta compra se registró sin cláusulas.
+        </div>
+      </v-card>
+
       <v-card v-if="!esActiva" class="pa-6 mb-4" elevation="1" color="error" variant="tonal">
         <div class="text-subtitle-2 mb-3">Anulación</div>
         <v-row dense>
@@ -603,6 +613,9 @@ export default {
     esActiva() {
       // compraEstado es 1 activa / 0 anulada. No es "pagada/pendiente".
       return this.compra?.compraEstado === 1
+    },
+    clausulas() {
+      return String(this.compra?.compraClausulas ?? '').trim()
     },
     esCredito() {
       return this.compra?.compraTipoCompra === 'CREDITO'
@@ -1071,6 +1084,11 @@ export default {
 </script>
 
 <style scoped>
+.clausulas {
+  white-space: pre-line;
+  word-break: break-word;
+}
+
 /* El encabezado toma el mismo primary del tema definido en src/plugins/vuetify.js */
 .tabla-listado :deep(.v-table__wrapper > table > thead > tr > th) {
   background-color: rgb(var(--v-theme-primary));
