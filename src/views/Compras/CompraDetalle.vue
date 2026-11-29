@@ -302,6 +302,117 @@
         </p>
       </v-card>
 
+      <!-- "gastos" mezcla dos origenes: COMPRA (flete, empaque... no tocan el saldo) y CUOTA_COMPRA
+           (pagos al proveedor, ya descontados de compraSaldo). Trae activos y anulados. -->
+      <v-card class="pa-6 mb-4" elevation="1">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
+          <span class="text-subtitle-2">Gastos y pagos de la compra</span>
+          <div class="d-flex align-center flex-wrap ga-4">
+            <template v-if="gastos.length">
+              <span class="text-body-2">
+                Gastos activos: <strong>{{ formatearMoneda(totalGastosCompra) }}</strong>
+              </span>
+              <span v-if="esCredito" class="text-body-2">
+                Pagos activos: <strong>{{ formatearMoneda(totalPagosCuota) }}</strong>
+              </span>
+            </template>
+            <!-- Misma regla que el boton de la cabecera: compra activa; el pago de cuota solo en
+                 credito sin estar COMPLETA (newgasto lo rechaza si no). -->
+            <template v-if="esActiva">
+              <v-btn
+                color="primary"
+                variant="tonal"
+                size="small"
+                prepend-icon="mdi-receipt-text-plus"
+                @click="nuevoGasto('COMPRA')"
+              >
+                Agregar gasto
+              </v-btn>
+              <v-btn
+                v-if="puedePagarCuota"
+                color="primary"
+                variant="tonal"
+                size="small"
+                prepend-icon="mdi-cash-check"
+                @click="nuevoGasto('CUOTA_COMPRA')"
+              >
+                Registrar pago de cuota
+              </v-btn>
+            </template>
+          </div>
+        </div>
+        <div style="overflow-x: auto;">
+          <v-table density="compact" class="tabla-listado">
+            <thead>
+              <tr>
+                <th>N.º</th>
+                <th>Fecha</th>
+                <th>Origen</th>
+                <th>Tipo de gasto</th>
+                <th>Descripción</th>
+                <th>Método de pago</th>
+                <th class="text-end">Monto</th>
+                <th>Usuario</th>
+                <th class="text-center">Estado</th>
+                <th class="text-center" style="width: 56px"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!gastos.length">
+                <td colspan="10" class="text-center py-6 text-medium-emphasis">
+                  La compra no tiene gastos ni pagos registrados
+                </td>
+              </tr>
+              <tr
+                v-for="gasto in gastos"
+                :key="gasto.gasId"
+                :class="{ anulado: Number(gasto.gasEstado) === 0 }"
+              >
+                <td>{{ gasto.gasId }}</td>
+                <td class="text-no-wrap">{{ formatearFechaHora(gasto.gasFecha) }}</td>
+                <td>
+                  <v-chip
+                    :color="gasto.gasTipoOrigen === 'CUOTA_COMPRA' ? 'primary' : 'grey'"
+                    size="small"
+                    variant="tonal"
+                  >
+                    {{ gasto.gasTipoOrigen === 'CUOTA_COMPRA' ? 'Pago de cuota' : 'Gasto' }}
+                  </v-chip>
+                </td>
+                <td>{{ gasto.gasTipoGasto || '-' }}</td>
+                <td>{{ gasto.gasDescripcion || '-' }}</td>
+                <td>{{ textoMetodoPago(gasto.gasMetodoPago) }}</td>
+                <td class="text-end valor">{{ formatearMoneda(gasto.gasMonto) }}</td>
+                <td>{{ gasto.gasUsuario || '-' }}</td>
+                <td class="text-center">
+                  <v-chip
+                    :color="Number(gasto.gasEstado) === 0 ? 'error' : 'success'"
+                    size="small"
+                    variant="tonal"
+                    :title="Number(gasto.gasEstado) === 0 ? textoAnulacionGasto(gasto) : ''"
+                  >
+                    {{ Number(gasto.gasEstado) === 0 ? 'Anulado' : 'Activo' }}
+                  </v-chip>
+                </td>
+                <td class="text-center">
+                  <v-btn
+                    icon="mdi-eye"
+                    size="small"
+                    variant="text"
+                    title="Ver el gasto"
+                    @click="verGasto(gasto)"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </v-table>
+        </div>
+        <p class="text-caption text-medium-emphasis mt-3 mb-0">
+          Los gastos de la compra (flete, empaque...) no cambian el saldo. Los pagos de cuota sí: ya
+          están descontados en el saldo del resumen.
+        </p>
+      </v-card>
+
       <!-- Copia congelada que el backend tomo de CLAUCONTCOMPRA al registrar la compra. null si en
            ese momento no existia, estaba inactiva o vacia (y en las compras anteriores). -->
       <v-card class="pa-6 mb-4" elevation="1">
@@ -561,6 +672,7 @@ export default {
       compra: null,
       lineas: [],
       cuotas: [],
+      gastos: [],
       dialogNueva: false,
       guardandoNueva: false,
       formNueva: { NumCuota: null, ValorCuota: null, FechaPago: null, Estado: 'PENDIENTE' },
@@ -613,6 +725,14 @@ export default {
     esActiva() {
       // compraEstado es 1 activa / 0 anulada. No es "pagada/pendiente".
       return this.compra?.compraEstado === 1
+    },
+    // Los anulados (gasEstado 0) no suman. Los dos origenes se totalizan aparte porque solo
+    // CUOTA_COMPRA baja el saldo.
+    totalGastosCompra() {
+      return this.sumarGastosActivos('COMPRA')
+    },
+    totalPagosCuota() {
+      return this.sumarGastosActivos('CUOTA_COMPRA')
     },
     clausulas() {
       return String(this.compra?.compraClausulas ?? '').trim()
@@ -689,7 +809,18 @@ export default {
         this.compra = data.data
         this.lineas = data.data.lineas || []
         this.cuotas = data.data.cuotas || []
+        this.gastos = data.data.gastos || []
       } catch (error) {
+        // 403 = un VENDEDOR abriendo una compra que registro otro usuario (no es sesion vencida).
+        if (error.response?.status === 403) {
+          await Swal.fire(
+            'Sin acceso',
+            'Esta compra la registró otro usuario: solo puede abrir las compras que usted registró.',
+            'warning'
+          )
+          this.$router.back()
+          return
+        }
         const mensaje = error.response?.data?.msg || 'No se pudo cargar la compra'
         await Swal.fire('Error', mensaje, 'error')
         this.$router.back()
@@ -1064,6 +1195,39 @@ export default {
       }
     },
 
+    sumarGastosActivos(tipoOrigen) {
+      const total = this.gastos
+        .filter((g) => g.gasTipoOrigen === tipoOrigen && Number(g.gasEstado) !== 0)
+        .reduce((suma, g) => suma + (Number(g.gasMonto) || 0), 0)
+      return Math.round(total * 100) / 100
+    },
+
+    verGasto(gasto) {
+      this.$router.push({
+        name: 'GastosDetalle',
+        params: { EmpId: gasto.gasEmp || this.idEmpresa, GasId: gasto.gasId }
+      })
+    },
+
+    textoMetodoPago(metodo) {
+      if (metodo === 'TRANSACCION') return 'Transacción'
+      if (metodo === 'EFECTIVO') return 'Efectivo'
+      return metodo || '-'
+    },
+
+    textoAnulacionGasto(gasto) {
+      return [
+        gasto.gasMotivoAnulacion,
+        gasto.gasFechaAnulacion ? this.formatearFechaHora(gasto.gasFechaAnulacion) : '',
+        gasto.gasUsuarioAnulador
+      ].filter(Boolean).join(' · ')
+    },
+
+    formatearFechaHora(valor) {
+      if (!valor) return '-'
+      return new Date(valor).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })
+    },
+
     totalLinea(linea) {
       const total = (Number(linea.detCantidad) || 0) * (Number(linea.detCostoUnidad) || 0)
       return Math.round(total * 100) / 100
@@ -1087,6 +1251,14 @@ export default {
 .clausulas {
   white-space: pre-line;
   word-break: break-word;
+}
+
+.anulado .valor {
+  text-decoration: line-through;
+}
+
+.anulado td {
+  color: rgba(var(--v-theme-on-surface), 0.55);
 }
 
 /* El encabezado toma el mismo primary del tema definido en src/plugins/vuetify.js */

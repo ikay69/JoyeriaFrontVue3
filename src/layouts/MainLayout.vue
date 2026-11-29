@@ -127,11 +127,13 @@
         <v-list-item :to="{ name: 'Gastos' }" prepend-icon="mdi-cash-minus" title="Gastos"/>
         <v-list-item v-if="esAdministrador" :to="{ name: 'Informes' }" prepend-icon="mdi-file-chart" title="Informes" />
 
-        <v-list-group value="contabilidad">
+        <!-- Solo ADMINISTRADOR: el backend de estado de cuenta le responde 401 al VENDEDOR, y el
+             router (meta.soloAdmin) bloquea estas rutas si se escriben a mano. -->
+        <v-list-group v-if="esAdministrador" value="contabilidad">
           <template #activator="{ props }">
             <v-list-item v-bind="props" prepend-icon="mdi-book-open-variant" title="Contabilidad" />
           </template>
-          <v-list-item v-if="esAdministrador" :to="{ name: 'MovimientoCaja' }" title="Movimiento en caja" />
+          <v-list-item :to="{ name: 'MovimientoCaja' }" title="Movimiento en caja" />
           <v-list-item :to="{ name: 'CuentasPorCobrar' }" title="Cuentas por cobrar" />
           <v-list-item :to="{ name: 'CuentasPorPagar' }" title="Cuentas por pagar" />
           <v-list-item :to="{ name: 'CuentasPorCobrarSistema' }" title="Cuentas por cobrar sistema" />

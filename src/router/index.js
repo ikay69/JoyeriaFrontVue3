@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import Swal from 'sweetalert2'
 import { useAuthStore } from '@/stores/auth'
 
 const routes = [
@@ -376,22 +377,30 @@ const routes = [
       // un DETALLE, no un editar. Un movimiento de caja no se edita nunca, solo se anula.
       {
         path: 'contabilidad/movimiento-caja',
+
+        meta: { soloAdmin: true },
         name: 'MovimientoCaja',
         component: () => import('@/views/Contabilidad/MovimientoCaja/MovimientoCajaList.vue')
       },
       {
         path: 'contabilidad/movimiento-caja/nuevo',
+
+        meta: { soloAdmin: true },
         name: 'MovimientoCajaNuevo',
         component: () => import('@/views/Contabilidad/MovimientoCaja/MovimientoCajaForm.vue')
       },
       {
         path: 'contabilidad/movimiento-caja/:EmpId/:MovId',
+
+        meta: { soloAdmin: true },
         name: 'MovimientoCajaDetalle',
         component: () => import('@/views/Contabilidad/MovimientoCaja/MovimientoCajaDetalle.vue'),
         props: true
       },
       {
         path: 'contabilidad/cuentas-por-cobrar',
+
+        meta: { soloAdmin: true },
         name: 'CuentasPorCobrar',
         component: () =>
           import('@/views/Contabilidad/Cuentas/CuentasPorCobrarList.vue')
@@ -399,42 +408,56 @@ const routes = [
       // CuentaForm sirve para los dos tipos: la ruta le pasa el tipo como prop
       {
         path: 'contabilidad/cuentas-por-cobrar/nuevo',
+
+        meta: { soloAdmin: true },
         name: 'CuentasPorCobrarNuevo',
         component: () => import('@/views/Contabilidad/Cuentas/CuentaForm.vue'),
         props: { tipo: 'POR_COBRAR' }
       },
       {
         path: 'contabilidad/cuentas-por-cobrar/:EmpId/:EstcueId/editar',
+
+        meta: { soloAdmin: true },
         name: 'CuentasPorCobrarEditar',
         component: () => import('@/views/Contabilidad/Cuentas/CuentaForm.vue'),
         props: (route) => ({ ...route.params, tipo: 'POR_COBRAR' })
       },
       {
         path: 'contabilidad/cuentas-por-cobrar-sistema',
+
+        meta: { soloAdmin: true },
         name: 'CuentasPorCobrarSistema',
         component: () =>
           import('@/views/Contabilidad/EstadoCuentasSistema/EstadoCuentaPorCobrar.vue')
       },
       {
         path: 'contabilidad/cuentas-por-pagar-sistema',
+
+        meta: { soloAdmin: true },
         name: 'CuentasPorPagarSistema',
         component: () =>
           import('@/views/Contabilidad/EstadoCuentasSistema/EstadoCuentaPorPagar.vue')
       },
       {
         path: 'contabilidad/cuentas-por-pagar',
+
+        meta: { soloAdmin: true },
         name: 'CuentasPorPagar',
         component: () =>
           import('@/views/Contabilidad/Cuentas/CuentasPorPagarList.vue')
       },
       {
         path: 'contabilidad/cuentas-por-pagar/nuevo',
+
+        meta: { soloAdmin: true },
         name: 'CuentasPorPagarNuevo',
         component: () => import('@/views/Contabilidad/Cuentas/CuentaForm.vue'),
         props: { tipo: 'POR_PAGAR' }
       },
       {
         path: 'contabilidad/cuentas-por-pagar/:EmpId/:EstcueId/editar',
+
+        meta: { soloAdmin: true },
         name: 'CuentasPorPagarEditar',
         component: () => import('@/views/Contabilidad/Cuentas/CuentaForm.vue'),
         props: (route) => ({ ...route.params, tipo: 'POR_PAGAR' })
@@ -559,11 +582,19 @@ const router = createRouter({
   routes
 })
 
-router.beforeEach((to) => {
+router.beforeEach((to, from) => {
   const authStore = useAuthStore()
 
   if (!to.meta.public && !authStore.isAuthenticated) {
     return { name: 'Login' }
+  }
+
+  // Contabilidad (estado de cuenta y movimiento en caja) es solo del ADMINISTRADOR: el backend le
+  // responde 401 al VENDEDOR. Se corta aqui para que no llegue a una pantalla vacia por URL directa.
+  if (to.matched.some((r) => r.meta.soloAdmin) && authStore.rol !== 'ADMINISTRADOR') {
+    Swal.fire('Usuario no permitido', 'No tiene permisos para acceder a esta opción.', 'warning')
+    // Navegando dentro de la app se queda donde estaba; si entro por URL (sin ruta previa), a Inicio.
+    return from.matched.length ? false : { name: 'Inicio' }
   }
 
   if (to.name === 'Login' && authStore.isAuthenticated) {

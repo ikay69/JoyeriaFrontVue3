@@ -403,6 +403,85 @@
         </div>
       </v-card>
 
+      <!-- Gastos con origen VENTA (domicilio, empaque...). Vienen en los tres tipos de venta, activos y
+           anulados, del mas viejo al mas nuevo. Son informativos: no tocan el saldo de la venta. -->
+      <v-card class="pa-6 mb-4" elevation="1">
+        <div class="d-flex align-center justify-space-between flex-wrap ga-2 mb-3">
+          <span class="text-subtitle-2">Gastos de la venta</span>
+          <div class="d-flex align-center ga-4">
+            <span v-if="gastos.length" class="text-body-2">
+              Total activos: <strong>{{ formatearMoneda(sumaGastosActivos) }}</strong>
+            </span>
+            <v-btn
+              v-if="esActiva"
+              color="primary"
+              variant="tonal"
+              size="small"
+              prepend-icon="mdi-receipt-text-plus"
+              @click="nuevoGasto"
+            >
+              Nuevo gasto
+            </v-btn>
+          </div>
+        </div>
+        <div style="overflow-x: auto;">
+          <v-table density="compact" class="tabla-listado">
+            <thead>
+              <tr>
+                <th>N.º</th>
+                <th>Fecha</th>
+                <th>Tipo de gasto</th>
+                <th>Descripción</th>
+                <th>Método</th>
+                <th class="text-end">Monto</th>
+                <th>Usuario</th>
+                <th class="text-center">Estado</th>
+                <th class="text-center" style="width: 56px"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-if="!gastos.length">
+                <td colspan="9" class="text-center py-6 text-medium-emphasis">
+                  Esta venta no tiene gastos registrados
+                </td>
+              </tr>
+              <tr
+                v-for="gasto in gastos"
+                :key="gasto.gasId"
+                :class="{ 'fila-anulada': !gastoActivo(gasto) }"
+              >
+                <td>{{ gasto.gasId }}</td>
+                <td>{{ formatearFecha(gasto.gasFecha) }}</td>
+                <td>{{ gasto.gasTipoGasto || '-' }}</td>
+                <td>{{ gasto.gasDescripcion || '-' }}</td>
+                <td>{{ gasto.gasMetodoPago === 'TRANSACCION' ? 'Transacción' : gasto.gasMetodoPago === 'EFECTIVO' ? 'Efectivo' : gasto.gasMetodoPago || '-' }}</td>
+                <td class="text-end">{{ formatearMoneda(gasto.gasMonto) }}</td>
+                <td>{{ gasto.gasUsuario || '-' }}</td>
+                <td class="text-center">
+                  <v-chip
+                    :color="gastoActivo(gasto) ? 'success' : 'error'"
+                    size="x-small"
+                    variant="tonal"
+                    :title="gastoActivo(gasto) ? '' : textoAnulacionGasto(gasto)"
+                  >
+                    {{ gastoActivo(gasto) ? 'Activo' : 'Anulado' }}
+                  </v-chip>
+                </td>
+                <td class="text-center">
+                  <v-btn
+                    icon="mdi-eye"
+                    size="small"
+                    variant="text"
+                    title="Ver el gasto"
+                    @click="verGasto(gasto)"
+                  />
+                </td>
+              </tr>
+            </tbody>
+          </v-table>
+        </div>
+      </v-card>
+
       <v-card v-if="!esActiva" class="pa-6 mb-4" elevation="1" color="error" variant="tonal">
         <div class="text-subtitle-2 mb-3">Anulación</div>
         <v-row dense>
@@ -591,6 +670,7 @@ export default {
       venta: null,
       lineas: [],
       pagos: [],
+      gastos: [],
       cuotas: [],
       dialogNueva: false,
       guardandoNueva: false,
@@ -678,6 +758,12 @@ export default {
         .filter((pago) => this.pagoActivo(pago))
         .reduce((total, pago) => total + (Number(pago.pagoMonto) || 0), 0)
     },
+    // los anulados no suman
+    sumaGastosActivos() {
+      return this.gastos
+        .filter((gasto) => this.gastoActivo(gasto))
+        .reduce((total, gasto) => total + (Number(gasto.gasMonto) || 0), 0)
+    },
     terceroCompleto() {
       if (!this.venta) return '-'
       const partes = [
@@ -709,6 +795,7 @@ export default {
         this.venta = respuesta.data
         this.lineas = Array.isArray(respuesta.data.lineas) ? respuesta.data.lineas : []
         this.pagos = Array.isArray(respuesta.data.pagos) ? respuesta.data.pagos : []
+        this.gastos = Array.isArray(respuesta.data.gastos) ? respuesta.data.gastos : []
         this.cuotas = Array.isArray(respuesta.data.cuotas) ? respuesta.data.cuotas : []
       } catch (error) {
         const mensaje = error.response?.data?.msg || 'No se pudo cargar la venta'
@@ -970,6 +1057,25 @@ export default {
       } finally {
         this.imprimiendo = false
       }
+    },
+
+    gastoActivo(gasto) {
+      return gasto.gasEstado === 1 || gasto.gasEstado === true || gasto.gasEstado === '1'
+    },
+
+    textoAnulacionGasto(gasto) {
+      return [
+        gasto.gasMotivoAnulacion,
+        gasto.gasFechaAnulacion ? this.formatearFecha(gasto.gasFechaAnulacion) : '',
+        gasto.gasUsuarioAnulador
+      ].filter(Boolean).join(' · ')
+    },
+
+    verGasto(gasto) {
+      this.$router.push({
+        name: 'GastosDetalle',
+        params: { EmpId: gasto.gasEmp || this.$route.params.EmpId, GasId: gasto.gasId }
+      })
     },
 
     pagoActivo(pago) {
