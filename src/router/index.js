@@ -196,7 +196,8 @@ const routes = [
       {
         path: 'clientes',
         name: 'Clientes',
-        component: () => import('@/views/Clientes/ClientesList.vue')
+        component: () => import('@/views/Clientes/ClientesList.vue'),
+        meta: { bloqueadoVendedor: true }
       },
       {
         path: 'clientes/nuevo',
@@ -214,7 +215,8 @@ const routes = [
       {
         path: 'proveedores',
         name: 'Proveedores',
-        component: () => import('@/views/Proveedores/ProveedoresList.vue')
+        component: () => import('@/views/Proveedores/ProveedoresList.vue'),
+        meta: { bloqueadoVendedor: true }
       },
       {
         path: 'proveedores/nuevo',
@@ -232,7 +234,8 @@ const routes = [
       {
         path: 'talleres',
         name: 'Talleres',
-        component: () => import('@/views/Talleres/TalleresList.vue')
+        component: () => import('@/views/Talleres/TalleresList.vue'),
+        meta: { bloqueadoVendedor: true }
       },
       {
         path: 'talleres/nuevo',
@@ -466,18 +469,21 @@ const routes = [
       // Administracion
       //usuarios
       { 
-        path: 'administracion/usuarios', 
+        path: 'administracion/usuarios',
+        meta: { bloqueadoVendedor: true },
         name: 'Usuarios', 
         component: () => import('@/views/Administracion/Usuarios/UsuarioList.vue')
       },
 
       { 
-        path: 'administracion/usuarios/nuevo', 
+        path: 'administracion/usuarios/nuevo',
+        meta: { bloqueadoVendedor: true },
         name: 'UsuarioNuevo', 
         component: () => import('@/views/Administracion/Usuarios/UsuarioForm.vue')
       },
       { 
-        path: 'administracion/usuarios/:UsuId/editar', 
+        path: 'administracion/usuarios/:UsuId/editar',
+        meta: { bloqueadoVendedor: true },
         name: 'UsuarioEditar', 
         component:  () => import('@/views/Administracion/Usuarios/UsuarioForm.vue')
       },  
@@ -485,11 +491,13 @@ const routes = [
    
       {
         path: 'administracion/empresas',
+        meta: { bloqueadoVendedor: true },
         name: 'Empresas',
         component: () => import('@/views/Administracion/Empresas/EmpresaList.vue')
       },
       {
         path: 'administracion/empresas/:EmpId/editar',
+        meta: { bloqueadoVendedor: true },
         name: 'EmpresaEditar',
         component: () => import('@/views/Administracion/Empresas/EmpresaForm.vue'),
         props: true
@@ -500,6 +508,7 @@ const routes = [
       //asingar usuario empresa
       {
         path: 'administracion/asignacion-usuario',
+        meta: { bloqueadoVendedor: true },
         name: 'AsignacionUsuario',
         component: () =>
           import('@/views/Administracion/AsignacionUsuario/AsignacionUsuario.vue')
@@ -507,16 +516,19 @@ const routes = [
       //tipo documento
       {
         path: 'administracion/tipos-documento',
+        meta: { bloqueadoVendedor: true },
         name: 'TiposDocumento',
         component: () => import('@/views/Administracion/TiposDocumento/TiposDocumentoList.vue')
       },
       {
         path: 'administracion/tipos-documento/nuevo',
+        meta: { bloqueadoVendedor: true },
         name: 'TiposDocumentoNuevo',
         component: () => import('@/views/Administracion/TiposDocumento/TiposDocumentoForm.vue')
       },
       {
         path: 'administracion/tipos-documento/:EmpId/:TipDocId/editar',
+        meta: { bloqueadoVendedor: true },
         name: 'TiposDocumentoEditar',
         component: () => import('@/views/Administracion/TiposDocumento/TiposDocumentoForm.vue'),
         props: true
@@ -524,16 +536,19 @@ const routes = [
       //tipo gasto
       {
         path: 'administracion/tipos-gastos',
+        meta: { bloqueadoVendedor: true },
         name: 'TiposGastos',
         component: () => import('@/views/Administracion/TiposGastos/TiposGastosList.vue')
       },
       {
         path: 'administracion/tipos-gastos/nuevo',
+        meta: { bloqueadoVendedor: true },
         name: 'TiposGastosNuevo',
         component: () => import('@/views/Administracion/TiposGastos/TiposGastosForm.vue')
       },
       {
         path: 'administracion/tipos-gastos/:EmpId/:TipGasId/editar',
+        meta: { bloqueadoVendedor: true },
         name: 'TiposGastosEditar',
         component: () => import('@/views/Administracion/TiposGastos/TiposGastosForm.vue'),
         props: true
@@ -541,16 +556,19 @@ const routes = [
       //promociones
       {
         path: 'administracion/promociones',
+        meta: { bloqueadoVendedor: true },
         name: 'Promociones',
         component: () => import('@/views/Administracion/Promociones/PromocionesList.vue')
       },
       {
         path: 'administracion/promociones/nuevo',
+        meta: { bloqueadoVendedor: true },
         name: 'PromocionesNuevo',
         component: () => import('@/views/Administracion/Promociones/PromocionesForm.vue')
       },
       {
         path: 'administracion/promociones/:EmpId/:PromoId/editar',
+        meta: { bloqueadoVendedor: true },
         name: 'PromocionesEditar',
         component: () => import('@/views/Administracion/Promociones/PromocionesForm.vue'),
         props: true
@@ -558,16 +576,19 @@ const routes = [
       //configuraciones
       {
         path: 'administracion/configuraciones',
+        meta: { bloqueadoVendedor: true },
         name: 'Configuraciones',
         component: () => import('@/views/Administracion/Configuraciones/ConfiguracionesList.vue')
       },
       {
         path: 'administracion/configuraciones/nuevo',
+        meta: { bloqueadoVendedor: true },
         name: 'ConfiguracionesNuevo',
         component: () => import('@/views/Administracion/Configuraciones/ConfiguracionesForm.vue')
       },
       {
         path: 'administracion/configuraciones/:EmpId/:ConfId/editar',
+        meta: { bloqueadoVendedor: true },
         name: 'ConfiguracionesEditar',
         component: () => import('@/views/Administracion/Configuraciones/ConfiguracionesForm.vue'),
         props: true
@@ -595,6 +616,14 @@ router.beforeEach((to, from) => {
     Swal.fire('Usuario no permitido', 'No tiene permisos para acceder a esta opción.', 'warning')
     // Navegando dentro de la app se queda donde estaba; si entro por URL (sin ruta previa), a Inicio.
     return from.matched.length ? false : { name: 'Inicio' }
+  }
+
+  // Listados de Clientes, Proveedores y Talleres y todas las pantallas de Administracion: el
+  // VENDEDOR no entra ni escribiendo la URL. Los formularios de Clientes/Proveedores/Talleres no
+  // se bloquean porque se abren desde otras ventanillas.
+  if (to.matched.some((r) => r.meta.bloqueadoVendedor) && authStore.rol === 'VENDEDOR') {
+    Swal.fire('No autorizado', 'No tiene permisos para acceder a esta opción.', 'warning')
+    return { name: 'Inicio' }
   }
 
   if (to.name === 'Login' && authStore.isAuthenticated) {

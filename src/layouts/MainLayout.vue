@@ -83,9 +83,12 @@
           <v-list-item :to="{ name: 'ExistenciaProducto' }" title="Existencia producto" />
         </v-list-group>
 
-        <v-list-item :to="{ name: 'Clientes' }" prepend-icon="mdi-account-group" title="Clientes" />
-        <v-list-item :to="{ name: 'Proveedores' }" prepend-icon="mdi-storefront-outline" title="Proveedores" />
-        <v-list-item :to="{ name: 'Talleres' }" prepend-icon="mdi mdi-factory" title="Talleres" />
+        <!-- Ocultos al VENDEDOR; el router (meta.bloqueadoVendedor) tambien bloquea la URL directa -->
+        <template v-if="!esVendedor">
+          <v-list-item :to="{ name: 'Clientes' }" prepend-icon="mdi-account-group" title="Clientes" />
+          <v-list-item :to="{ name: 'Proveedores' }" prepend-icon="mdi-storefront-outline" title="Proveedores" />
+          <v-list-item :to="{ name: 'Talleres' }" prepend-icon="mdi mdi-factory" title="Talleres" />
+        </template>
 
         <v-list-group value="ventas">
           <template #activator="{ props }">
@@ -186,6 +189,9 @@ export default {
     },
     esAdministrador() {
       return this.rol === 'ADMINISTRADOR'
+    },
+    esVendedor() {
+      return this.rol === 'VENDEDOR'
     },
     empresas() {
       return this.authStore.empresas

@@ -1,4 +1,6 @@
 // Textos, colores y formatos compartidos por las pantallas de Prestamos.
+import Swal from 'sweetalert2'
+import prestamoService from '@/services/prestamoService'
 
 export const TIPOS_PRESTAMO = [
   { valor: 'PRESTADO', texto: 'Prestado al taller', color: 'deep-orange' },
@@ -57,6 +59,45 @@ export function aFechaIso(fecha) {
   const mes = String(fecha.getMonth() + 1).padStart(2, '0')
   const dia = String(fecha.getDate()).padStart(2, '0')
   return `${anio}-${mes}-${dia}`
+}
+
+// /updateprestamo reemplaza ValorPrestamo, FechaCompromiso y Observaciones: se parte de los
+// valores actuales del prestamo y se pisan solo los que cambian.
+export function payloadActualizar(idEmpresa, prestamo, cambios = {}) {
+  return {
+    idEmpresa: Number(idEmpresa),
+    idPrestamo: Number(prestamo.presId),
+    Estado: prestamo.presEstado,
+    ValorPrestamo: prestamo.presValorPrestamo == null ? null : Number(prestamo.presValorPrestamo),
+    FechaCompromiso: prestamo.presFechaCompromiso ? String(prestamo.presFechaCompromiso).slice(0, 10) : null,
+    Observaciones: prestamo.presObservaciones || null,
+    ...cambios
+  }
+}
+
+// Anular = /updateprestamo con Estado ANULADO, conservando los demas valores.
+// Pide confirmacion; devuelve la fila pres* actualizada, o null si se cancelo o fallo.
+export async function anularPrestamo(idEmpresa, prestamo) {
+  const { isConfirmed } = await Swal.fire({
+    title: `¿Anular el préstamo N.º ${prestamo.presId}?`,
+    text: 'No se devuelve la mercancía ni se revierte la caja: solo cambia el estado.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Sí, anular',
+    cancelButtonText: 'Cancelar'
+  })
+  if (!isConfirmed) return null
+  try {
+    const { data } = await prestamoService.update(payloadActualizar(idEmpresa, prestamo, { Estado: 'ANULADO' }))
+    Swal.fire('Éxito', 'Préstamo anulado', 'success')
+    return data?.data || { ...prestamo, presEstado: 'ANULADO' }
+  } catch (error) {
+    const mensaje = error.response?.status >= 500
+      ? 'Error al actualizar el préstamo'
+      : mensajeError(error, 'No se pudo anular el préstamo')
+    Swal.fire('Error', mensaje, 'error')
+    return null
+  }
 }
 
 // Errores del backend: {msg} o {errors:[{msg}]} (express-validator); los 500 pueden traer texto.

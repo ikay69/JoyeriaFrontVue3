@@ -14,9 +14,18 @@
         </template>
       </div>
       <div v-if="prestamo" class="d-flex flex-wrap ga-2">
-        <!-- El backend todavia no tiene editar, devolver, cobrar ni anular -->
-        <v-btn variant="tonal" prepend-icon="mdi-pencil" disabled title="En construcción">Editar</v-btn>
-        <v-btn variant="tonal" color="error" prepend-icon="mdi-cancel" disabled title="En construcción">Anular</v-btn>
+        <!-- Editar: estado, valor, fecha de compromiso y observaciones. Anular no revierte inventario ni caja. -->
+        <v-btn variant="tonal" prepend-icon="mdi-pencil" @click="dialogEditar = true">Editar</v-btn>
+        <v-btn
+          variant="tonal"
+          color="error"
+          prepend-icon="mdi-cancel"
+          :disabled="prestamo.presEstado === 'ANULADO'"
+          :title="prestamo.presEstado === 'ANULADO' ? 'El préstamo ya está anulado' : 'Anular el préstamo'"
+          @click="anular"
+        >
+          Anular
+        </v-btn>
       </div>
     </div>
 
@@ -231,13 +240,22 @@
         </div>
       </v-card>
     </template>
+
+    <PrestamoEditarDialog
+      v-model="dialogEditar"
+      :id-empresa="idEmpresa"
+      :prestamo="prestamo"
+      @guardado="actualizarPrestamo"
+    />
   </v-container>
 </template>
 
 <script>
 import Swal from 'sweetalert2'
 import prestamoService from '@/services/prestamoService'
+import PrestamoEditarDialog from './PrestamoEditarDialog.vue'
 import {
+  anularPrestamo,
   infoTipo,
   infoEstado,
   formatearMoneda,
@@ -259,10 +277,13 @@ const BOLSAS = {
 export default {
   name: 'PrestamosDetalle',
 
+  components: { PrestamoEditarDialog },
+
   data() {
     return {
       prestamo: null,
-      cargando: false
+      cargando: false,
+      dialogEditar: false
     }
   },
 
@@ -350,6 +371,17 @@ export default {
       } finally {
         this.cargando = false
       }
+    },
+
+    // /updateprestamo devuelve solo las columnas pres*: se conservan movimientos, caja y gastos
+    actualizarPrestamo(actualizado) {
+      if (actualizado) this.prestamo = { ...this.prestamo, ...actualizado }
+      else this.cargar()
+    },
+
+    async anular() {
+      const actualizado = await anularPrestamo(this.idEmpresa, this.prestamo)
+      if (actualizado) this.actualizarPrestamo(actualizado)
     },
 
     textoBolsa(bolsa) {

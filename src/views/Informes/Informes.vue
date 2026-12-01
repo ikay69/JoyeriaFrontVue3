@@ -105,6 +105,33 @@
         </v-col>
       </v-row>
 
+      <v-row v-if="usaFiltrosPrestamos" dense class="mt-2">
+        <v-col cols="12" sm="6">
+          <v-select
+            v-model="filtrosPrestamos.estadoFiltro"
+            :items="opcionesEstadoPrestamo"
+            item-title="texto"
+            item-value="valor"
+            label="Estado"
+            variant="outlined"
+            density="compact"
+            hide-details
+          />
+        </v-col>
+        <v-col cols="12" sm="6">
+          <v-select
+            v-model="filtrosPrestamos.tipoFiltro"
+            :items="opcionesTipoPrestamo"
+            item-title="texto"
+            item-value="valor"
+            label="Tipo"
+            variant="outlined"
+            density="compact"
+            hide-details
+          />
+        </v-col>
+      </v-row>
+
       <div v-if="informeActual?.usaFechas" class="text-caption text-medium-emphasis mt-2">
         El rango de fechas es obligatorio y no puede superar los 94 días.
       </div>
@@ -146,6 +173,8 @@ import existenciaService from '@/services/existenciaService'
 import bodegaService from '@/services/bodegaService'
 import terceroService from '@/services/terceroService'
 import empenoService from '@/services/empenoService'
+import prestamoService from '@/services/prestamoService'
+import { ESTADOS_PRESTAMO, TIPOS_PRESTAMO } from '@/views/Prestamos/prestamosComun'
 import { useAuthStore } from '@/stores/auth'
 import { descargarCsv, nombreDesdeContentDisposition, conSufijoAleatorio } from '@/utils/descargarCsv'
 import ProductosSeleccionar from '@/views/Inventario/Productos/ProductosSeleccionar.vue'
@@ -211,6 +240,7 @@ const INFORMES = [
     usaProducto: false,
     // El informe solo lee: sin poner al dia los periodos los intereses pendientes salen bajos
     antesDeDescargar: ({ idEmpresa }) => empenoService.actualizarPeriodos({ idEmpresa }),
+    errorAntes: 'No se pudieron actualizar los periodos antes del informe',
     descargar: ({ idEmpresa, fechaInicio, fechaFin }) =>
       empenoService.exportarCsv({ idEmpresa, fechaInicio, fechaFin }),
     nombreArchivo: ({ fechaInicio, fechaFin }) => `empenos_${fechaInicio}_${fechaFin}.csv`
@@ -231,6 +261,18 @@ const INFORMES = [
     usaProducto: false,
     descargar: ({ idEmpresa }) => empenoService.exportarCustodiaCsv({ idEmpresa }),
     nombreArchivo: () => `empenos_custodia_${aFechaIso(new Date())}.csv`
+  },
+  {
+    valor: 'PRESTAMOS',
+    texto: 'Préstamos',
+    usaFechas: true,
+    usaProducto: false,
+    usaFiltrosPrestamos: true,
+    // Nada pasa a VENCIDO solo: sin esta llamada el informe saldria con estados viejos
+    antesDeDescargar: ({ idEmpresa }) => prestamoService.actualizarVencidos({ idEmpresa }),
+    errorAntes: 'No se pudieron actualizar los préstamos vencidos antes del informe',
+    descargar: (parametros) => prestamoService.exportarCsv(parametros),
+    nombreArchivo: ({ fechaInicio, fechaFin }) => `prestamos_${fechaInicio}_${fechaFin}.csv`
   },
   {
     valor: 'PAGOS',
@@ -321,7 +363,14 @@ export default {
         { valor: 'RECIBIDO_DE_TALLER', texto: 'Recibido de taller' },
         { valor: 'EN_GARANTIA_EMPENO', texto: 'En garantía/empeño' },
         { valor: 'EN_REPARACION', texto: 'En reparación' }
-      ]
+      ],
+
+      filtrosPrestamos: {
+        estadoFiltro: 'TODOS',
+        tipoFiltro: 'TODOS'
+      },
+      opcionesEstadoPrestamo: [{ valor: 'TODOS', texto: 'Todos' }, ...ESTADOS_PRESTAMO],
+      opcionesTipoPrestamo: [{ valor: 'TODOS', texto: 'Todos' }, ...TIPOS_PRESTAMO]
     }
   },
 
@@ -340,6 +389,9 @@ export default {
     },
     usaFiltrosExistencias() {
       return !!this.informeActual?.usaFiltrosExistencias
+    },
+    usaFiltrosPrestamos() {
+      return !!this.informeActual?.usaFiltrosPrestamos
     }
   },
 
@@ -426,6 +478,11 @@ export default {
         parametros.idProducto = Number(this.productoSeleccionado.proId)
       }
 
+      if (informe.usaFiltrosPrestamos) {
+        parametros.estadoFiltro = this.filtrosPrestamos.estadoFiltro
+        parametros.tipoFiltro = this.filtrosPrestamos.tipoFiltro
+      }
+
       if (informe.usaFiltrosExistencias) {
         parametros.textoFiltro = this.filtrosExistencias.textoFiltro || ''
         parametros.BolsaEstado = this.filtrosExistencias.BolsaEstado || ''
@@ -441,7 +498,7 @@ export default {
           const detalle = respuesta?.msg || respuesta?.errors?.[0]?.msg
           Swal.fire(
             'Error',
-            `No se pudieron actualizar los periodos antes del informe${detalle ? `: ${detalle}` : ''}`,
+            `${informe.errorAntes || 'No se pudo preparar el informe'}${detalle ? `: ${detalle}` : ''}`,
             'error'
           )
           this.descargando = false

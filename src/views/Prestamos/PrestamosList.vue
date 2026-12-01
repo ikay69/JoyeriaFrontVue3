@@ -2,7 +2,20 @@
   <v-container fluid class="pa-6">
     <div class="d-flex align-center justify-space-between mb-4 flex-wrap ga-2">
       <h1 class="text-h5">Préstamos</h1>
-      <v-btn color="primary" prepend-icon="mdi-plus" @click="irANuevo">Agregar</v-btn>
+      <div class="d-flex ga-2">
+        <!-- Pasa a VENCIDO los VIGENTE cuya fecha de compromiso ya paso -->
+        <v-btn
+          variant="tonal"
+          prepend-icon="mdi-calendar-refresh"
+          title="Marcar como vencidos los préstamos con fecha de compromiso pasada"
+          :loading="actualizando"
+          :disabled="actualizando"
+          @click="actualizarVencidos"
+        >
+          Actualizar
+        </v-btn>
+        <v-btn color="primary" prepend-icon="mdi-plus" @click="irANuevo">Agregar</v-btn>
+      </div>
     </div>
 
     <v-card class="pa-4 mb-4" elevation="1">
@@ -229,9 +242,16 @@
                 </td>
                 <td class="text-center text-no-wrap">
                   <v-btn icon="mdi-eye" size="small" variant="text" title="Ver el detalle" @click="verDetalle(prestamo)" />
-                  <!-- Editar y anular: el backend todavia no tiene esas rutas -->
-                  <v-btn icon="mdi-pencil" size="small" variant="text" title="Editar (en construcción)" disabled />
-                  <v-btn icon="mdi-cancel" size="small" variant="text" color="error" title="Anular (en construcción)" disabled />
+                  <v-btn icon="mdi-pencil" size="small" variant="text" title="Editar" @click="editar(prestamo)" />
+                  <v-btn
+                    icon="mdi-cancel"
+                    size="small"
+                    variant="text"
+                    color="error"
+                    :disabled="prestamo.presEstado === 'ANULADO'"
+                    :title="prestamo.presEstado === 'ANULADO' ? 'Ya está anulado' : 'Anular'"
+                    @click="anular(prestamo)"
+                  />
                 </td>
               </tr>
             </template>
@@ -255,6 +275,13 @@
       :id-empresa="idEmpresa"
       @seleccionar="tallerFiltro = $event"
     />
+
+    <PrestamoEditarDialog
+      v-model="dialogEditar"
+      :id-empresa="prestamoEditar?.presEmp || idEmpresa"
+      :prestamo="prestamoEditar"
+      @guardado="reemplazarFila"
+    />
   </v-container>
 </template>
 
@@ -262,6 +289,7 @@
 import Swal from 'sweetalert2'
 import prestamoService from '@/services/prestamoService'
 import TercerosSeleccionar from '@/components/common/TercerosSeleccionar.vue'
+import PrestamoEditarDialog from './PrestamoEditarDialog.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCatalogosStore } from '@/stores/catalogos'
 import {
@@ -274,7 +302,8 @@ import {
   formatearFechaCorta,
   formatearFechaHora,
   aFechaIso,
-  mensajeError
+  mensajeError,
+  anularPrestamo
 } from './prestamosComun'
 
 function diasInclusivos(fechaInicio, fechaFin) {
@@ -288,18 +317,21 @@ function diasInclusivos(fechaInicio, fechaFin) {
 export default {
   name: 'PrestamosList',
 
-  components: { TercerosSeleccionar },
+  components: { TercerosSeleccionar, PrestamoEditarDialog },
 
   data() {
     const hoy = new Date()
     return {
       cargando: false,
+      actualizando: false,
       prestamos: [],
       cantData: 0,
       sumas: { valorPrestamo: 0, valorPagado: 0 },
       pagina: 1,
       dialogTaller: false,
       tallerFiltro: null,
+      dialogEditar: false,
+      prestamoEditar: null,
       vendedoresActivos: [],
       cargandoVendedores: false,
       filtros: {
@@ -455,8 +487,59 @@ export default {
       }
     },
 
+    async actualizarVencidos() {
+      if (this.actualizando) return
+      const idEmpresa = Number(this.idEmpresa)
+      if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) {
+        Swal.fire('Atención', 'Seleccione una empresa en la barra superior', 'warning')
+        return
+      }
+
+      this.actualizando = true
+      try {
+        const { data } = await prestamoService.actualizarVencidos({ idEmpresa })
+        const cantidad = Number(data?.data?.cantVencidos) || 0
+        await Swal.fire(
+          'Actualizado',
+          cantidad
+            ? `${cantidad} préstamo(s) pasaron a VENCIDO.`
+            : 'No hay préstamos nuevos por vencer.',
+          'success'
+        )
+        this.buscar(this.pagina)
+      } catch (error) {
+        const mensaje = error.response?.status >= 500
+          ? 'Error al actualizar los préstamos vencidos'
+          : mensajeError(error, 'No se pudieron actualizar los préstamos vencidos')
+        Swal.fire('Error', mensaje, 'error')
+      } finally {
+        this.actualizando = false
+      }
+    },
+
     irANuevo() {
       this.$router.push({ name: 'PrestamosNuevo' })
+    },
+
+    editar(prestamo) {
+      this.prestamoEditar = prestamo
+      this.dialogEditar = true
+    },
+
+    async anular(prestamo) {
+      const actualizado = await anularPrestamo(prestamo.presEmp || this.idEmpresa, prestamo)
+      if (actualizado) this.reemplazarFila(actualizado)
+    },
+
+    // Se reemplaza la fila en su sitio (sin reconsultar) para no perder la pagina.
+    // Las sumas del encabezado se recalculan en la siguiente consulta.
+    reemplazarFila(actualizado) {
+      if (!actualizado) {
+        this.buscar(this.pagina)
+        return
+      }
+      const indice = this.prestamos.findIndex((p) => p.presId === actualizado.presId)
+      if (indice !== -1) this.prestamos.splice(indice, 1, { ...this.prestamos[indice], ...actualizado })
     },
 
     verDetalle(prestamo) {

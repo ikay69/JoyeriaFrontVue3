@@ -121,7 +121,7 @@
               min="0.0001"
               step="0.0001"
               hint="Hasta 4 decimales"
-              :rules="[reglas.requerido, reglaCantidad]"
+              :rules="[reglas.requerido, reglaCantidad, reglaDisponible]"
               variant="outlined"
               density="comfortable"
             />
@@ -212,7 +212,15 @@
 
     <TercerosSeleccionar v-model="dialogTaller" :id-empresa="idEmpresa" @seleccionar="taller = $event" />
 
+    <!-- RECIBIDO: cualquier articulo activo. PRESTADO: solo lo que hay en la bolsa DISPONIBLE -->
     <ArticulosSeleccionar v-model="dialogArticulo" :id-empresa="idEmpresa" @seleccionar="seleccionarArticulo" />
+
+    <ArticulosPrestar
+      v-model="dialogArticuloPrestar"
+      :id-empresa="idEmpresa"
+      :id-bodega-inicial="idBodega"
+      @seleccionar="seleccionarArticuloPrestar"
+    />
 
     <ArticuloNuevoDialog
       v-if="idEmpresa"
@@ -231,6 +239,7 @@ import prestamoService from '@/services/prestamoService'
 import TercerosSeleccionar from '@/components/common/TercerosSeleccionar.vue'
 import ArticulosSeleccionar from '@/components/common/ArticulosSeleccionar.vue'
 import ArticuloNuevoDialog from '@/views/Inventario/Articulos/ArticuloNuevoDialog.vue'
+import ArticulosPrestar from '@/views/Inventario/Articulos/ArticulosPrestar.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCatalogosStore } from '@/stores/catalogos'
 import { aFechaIso, mensajeError } from './prestamosComun'
@@ -249,13 +258,14 @@ const decimales = (valor) => {
 export default {
   name: 'PrestamosForm',
 
-  components: { TercerosSeleccionar, ArticulosSeleccionar, ArticuloNuevoDialog },
+  components: { TercerosSeleccionar, ArticulosSeleccionar, ArticuloNuevoDialog, ArticulosPrestar },
 
   data() {
     return {
       guardando: false,
       dialogTaller: false,
       dialogArticulo: false,
+      dialogArticuloPrestar: false,
       dialogArticuloNuevo: false,
       bodegas: [],
       cargandoBodegas: false,
@@ -317,6 +327,12 @@ export default {
     idEmpresa() {
       this.limpiar()
       this.cargarCatalogos()
+    },
+    // En PRESTADO el articulo se eligio de una bodega concreta: si cambia la bodega ya no aplica
+    idBodega(nueva) {
+      if (this.tipo === 'PRESTADO' && this.articulo?.artBodegaId && this.articulo.artBodegaId !== nueva) {
+        this.articulo = null
+      }
     }
   },
 
@@ -331,6 +347,14 @@ export default {
       if (decimales(valor) > 4) return 'Máximo 4 decimales'
       if (numero > MAXIMO) return 'Excede el máximo permitido'
       return true
+    },
+
+    // Solo en PRESTADO con articulo de ArticulosPrestar: no prestar mas de lo que hay en la bodega
+    reglaDisponible(valor) {
+      if (this.tipo !== 'PRESTADO' || !this.articulo || this.articulo.artCantidadDisponible == null) return true
+      const disponible = Number(this.articulo.artCantidadDisponible)
+      if (!Number.isFinite(disponible)) return true
+      return Number(valor) <= disponible || `Solo hay ${disponible.toLocaleString('es-CO', { maximumFractionDigits: 4 })} disponible(s)`
     },
 
     reglaMayorQueCero(valor) {
@@ -391,13 +415,13 @@ export default {
       }
     },
 
-    // Un PRESTADO solo admite un articulo existente: el nuevo se descarta.
-    cambiarTipo(tipo) {
-      if (tipo === 'PRESTADO' && this.articuloNuevo) {
-        this.articuloNuevo = null
-        this.vender = false
-        this.precioVentaUnitario = ''
-      }
+    // Cada tipo usa su propio selector de articulo (PRESTADO: bolsa DISPONIBLE de una bodega;
+    // RECIBIDO: cualquier articulo o uno nuevo), asi que al cambiar de tipo se descarta el elegido.
+    cambiarTipo() {
+      this.articulo = null
+      this.articuloNuevo = null
+      this.vender = false
+      this.precioVentaUnitario = ''
     },
 
     tieneEmpresa() {
@@ -411,7 +435,9 @@ export default {
     },
 
     abrirDialogArticulo() {
-      if (this.tieneEmpresa()) this.dialogArticulo = true
+      if (!this.tieneEmpresa()) return
+      if (this.tipo === 'PRESTADO') this.dialogArticuloPrestar = true
+      else this.dialogArticulo = true
     },
 
     abrirArticuloNuevo() {
@@ -423,6 +449,13 @@ export default {
       this.articuloNuevo = null
       this.vender = false
       this.precioVentaUnitario = ''
+    },
+
+    // La fila trae la bodega de donde sale: se fija en el formulario
+    seleccionarArticuloPrestar(articulo) {
+      this.articulo = articulo
+      this.articuloNuevo = null
+      this.idBodega = articulo.artBodegaId
     },
 
     onArticuloNuevoGuardado(articuloNuevo) {

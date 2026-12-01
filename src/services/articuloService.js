@@ -44,5 +44,14 @@ export default {
     //   artCantidadDisponible, artBodegaId, artBodegaNombre, artBolsa, artPropietarioId, artPropietarioNombre }
     // Usado por ArticulosProduccion.vue (consumos de la orden de produccion)
     return http.post('/articulo/getproduccionarticulo', payload)
+  },
+
+  getParaPrestar(payload) {
+    // payload: { idEmpresa, idBodega, campoOrdenar, orden, pagina, textoFiltro }
+    // idBodega: null/0 = todas las activas. campoOrdenar -> 1:Nombre, 2:SKU, 4:FechaCreacion (el 3 NO)
+    // Respuesta: la misma de /getproduccionarticulo, una fila por bodega, artBolsa siempre DISPONIBLE,
+    //   sin propietario. artCostoUnitario null = bolsa sin costo (el prestamo se rechazaria).
+    // ADMINISTRADOR y VENDEDOR. Usado por ArticulosPrestar.vue (prestamo PRESTADO)
+    return http.post('/articulo/getprestararticulo', payload)
   }
 }
