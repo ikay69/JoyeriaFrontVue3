@@ -16,19 +16,28 @@
           </v-chip>
         </h1>
         <p class="text-body-2 text-medium-emphasis mb-0">
-          Un gasto registrado no se edita: la única operación correctiva es anularlo.
+          Solo el tipo y la descripción son editables. El monto, el método de pago y el origen no se
+          modifican: para corregirlos, anule el gasto y registre otro.
         </p>
       </div>
-      <v-btn
-        v-if="gasto && esActivo"
-        color="error"
-        variant="flat"
-        prepend-icon="mdi-cancel"
-        :loading="anulando"
-        @click="anular"
-      >
-        Anular gasto
-      </v-btn>
+      <div v-if="gasto && esAdministrador" class="d-flex flex-wrap ga-2">
+        <template v-if="esActivo">
+          <v-btn variant="tonal" prepend-icon="mdi-pencil" @click="abrirDialogo('editar')">
+            Editar
+          </v-btn>
+          <v-btn color="error" variant="flat" prepend-icon="mdi-cancel" @click="abrirDialogo('anular')">
+            Anular gasto
+          </v-btn>
+        </template>
+        <template v-else>
+          <v-btn variant="tonal" prepend-icon="mdi-pencil" @click="abrirDialogo('motivo')">
+            Editar motivo
+          </v-btn>
+          <v-btn color="success" variant="flat" prepend-icon="mdi-restore" @click="abrirDialogo('reactivar')">
+            Reactivar
+          </v-btn>
+        </template>
+      </div>
     </div>
 
     <div v-if="cargando" class="text-center py-12">
@@ -113,12 +122,22 @@
         </v-row>
       </v-card>
     </template>
+
+    <GastoActualizarDialog
+      v-model="dialogActualizar"
+      :id-empresa="idEmpresa"
+      :gasto="gasto"
+      :modo="modoDialogo"
+      @guardado="cargar"
+    />
   </v-container>
 </template>
 
 <script>
 import Swal from 'sweetalert2'
 import gastosService from '@/services/gastosService'
+import { useAuthStore } from '@/stores/auth'
+import GastoActualizarDialog from '@/views/Gastos/GastoActualizarDialog.vue'
 
 const ORIGENES_CON_DETALLE = {
   CUOTA_COMPRA: {
@@ -166,15 +185,23 @@ const ORIGENES_CON_DETALLE = {
 export default {
   name: 'GastosDetalle',
 
+  components: { GastoActualizarDialog },
+
   data() {
     return {
       gasto: null,
       cargando: false,
-      anulando: false
+      dialogActualizar: false,
+      modoDialogo: 'editar'
     }
   },
 
   computed: {
+    // /actualizargasto es SOLO ADMINISTRADOR (el VENDEDOR recibe 401)
+    esAdministrador() {
+      return useAuthStore().rol === 'ADMINISTRADOR'
+    },
+
     idEmpresa() {
       return Number(this.$route.params.EmpId)
     },
@@ -231,41 +258,10 @@ export default {
       })
     },
 
-    async anular() {
-      const { value: motivo } = await Swal.fire({
-        title: '¿Anular este gasto?',
-        html: '<p style="text-align:left">Escriba el motivo de la anulación (entre 6 y 255 caracteres):</p>',
-        input: 'textarea',
-        inputAttributes: { maxlength: 255 },
-        showCancelButton: true,
-        confirmButtonText: 'Anular',
-        cancelButtonText: 'Cancelar',
-        confirmButtonColor: '#c62828',
-        inputValidator: (valor) => {
-          const texto = String(valor || '').trim()
-          if (texto.length < 6) return 'El motivo debe tener al menos 6 caracteres'
-          if (texto.length > 255) return 'El motivo no puede superar los 255 caracteres'
-          return null
-        }
-      })
-
-      if (!motivo) return
-
-      this.anulando = true
-      try {
-        const { data } = await gastosService.anular({
-          idEmpresa: this.idEmpresa,
-          idGasto: this.idGasto,
-          MotivoAnulacion: String(motivo).trim()
-        })
-        await Swal.fire('Éxito', data.msg || 'Gasto anulado correctamente', 'success')
-        await this.cargar()
-      } catch (error) {
-        const mensaje = error.response?.data?.msg || 'No se pudo anular el gasto'
-        Swal.fire('Error', mensaje, 'error')
-      } finally {
-        this.anulando = false
-      }
+    // modo: 'editar' | 'anular' | 'motivo' | 'reactivar' (ver GastoActualizarDialog)
+    abrirDialogo(modo) {
+      this.modoDialogo = modo
+      this.dialogActualizar = true
     },
 
     formatearMoneda(valor) {

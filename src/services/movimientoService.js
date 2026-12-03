@@ -13,6 +13,13 @@ export default {
     // Responde un archivo CSV (blob); los errores llegan como JSON dentro del blob.
     return http.post('/movimiento/exportarmovimientoscsv', payload, { responseType: 'blob' })
   },
+  exportarKardexCsv(payload) {
+    // payload: { idEmpresa, idArticulo, idBodega, historico, fechaInicio, fechaFin } (solo ADMINISTRADOR)
+    // Mismas reglas que getKardex sin pagina: historico booleano; sin historico las fechas son
+    // obligatorias y SIN tope de dias. idBodega null/0 = todas. Trae la columna Saldo.
+    // Responde un archivo CSV (blob); los errores llegan como JSON dentro del blob.
+    return http.post('/movimiento/exportarkardexcsv', payload, { responseType: 'blob' })
+  },
   getById(payload) {
     // payload: { idEmpresa, idMovimiento } (idMovimiento tiene que ser numero entero, no texto)
     // Trae los mismos campos de una fila del kardex mas movArticuloId, movArticuloNombre y

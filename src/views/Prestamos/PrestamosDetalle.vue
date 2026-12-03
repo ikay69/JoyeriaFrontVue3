@@ -65,7 +65,20 @@
       </v-card>
 
       <v-card class="mb-4" elevation="1">
-        <div class="text-subtitle-2 pa-4 pb-2">Movimientos de inventario</div>
+        <div class="d-flex align-center justify-space-between pa-4 pb-2">
+          <span class="text-subtitle-2">Movimientos de inventario</span>
+          <v-btn
+            color="primary"
+            variant="tonal"
+            size="small"
+            prepend-icon="mdi-keyboard-return"
+            :disabled="prestamo.presEstado === 'ANULADO'"
+            :title="prestamo.presEstado === 'ANULADO' ? 'El préstamo está anulado' : 'Registrar una devolución del taller'"
+            @click="nuevaDevolucion"
+          >
+            Devolución
+          </v-btn>
+        </div>
         <div style="overflow-x: auto;">
           <v-table class="tabla-listado" density="compact">
             <thead>
@@ -111,7 +124,25 @@
       </v-card>
 
       <v-card elevation="1">
-        <div class="text-subtitle-2 pa-4 pb-2">Movimientos de caja</div>
+        <div class="d-flex align-center justify-space-between pa-4 pb-2">
+          <span class="text-subtitle-2">Movimientos de caja</span>
+          <div class="d-flex align-center ga-4">
+            <span v-if="movimientosCaja.length" class="text-body-2">
+              Total activos: <strong>{{ formatearMoneda(totalCaja) }}</strong>
+            </span>
+            <v-btn
+              color="primary"
+              variant="tonal"
+              size="small"
+              prepend-icon="mdi-cash-plus"
+              :disabled="prestamo.presEstado === 'ANULADO'"
+              :title="prestamo.presEstado === 'ANULADO' ? 'El préstamo está anulado' : 'Registrar un movimiento de caja de este préstamo'"
+              @click="nuevoMovimientoCaja"
+            >
+              Nuevo movimiento
+            </v-btn>
+          </div>
+        </div>
         <div style="overflow-x: auto;">
           <v-table class="tabla-listado" density="compact">
             <thead>
@@ -303,6 +334,15 @@ export default {
     gastos() {
       return this.prestamo?.gastos || []
     },
+    // neto de la caja del prestamo: entradas menos salidas; los anulados no suman
+    totalCaja() {
+      return this.movimientosCaja
+        .filter((c) => Number(c.movcajEstado) !== 0)
+        .reduce((total, c) => {
+          const valor = Number(c.movcajValor) || 0
+          return c.movcajTipo === 'SALIDA' ? total - valor : total + valor
+        }, 0)
+    },
     // los anulados no suman
     totalGastos() {
       return this.gastos
@@ -408,6 +448,15 @@ export default {
         name: 'GastosNuevo',
         query: { tipoOrigen: 'PRESTAMO', idOrigen: String(this.prestamo.presId) }
       })
+    },
+
+    // Pendientes del backend: todavia no existen las rutas de devolucion ni de cobro del prestamo
+    nuevaDevolucion() {
+      Swal.fire('En desarrollo', 'La devolución de préstamos todavía está en desarrollo.', 'info')
+    },
+
+    nuevoMovimientoCaja() {
+      Swal.fire('En desarrollo', 'Los movimientos de caja del préstamo todavía están en desarrollo.', 'info')
     },
 
     verGasto(gasto) {

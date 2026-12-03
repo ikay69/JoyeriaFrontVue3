@@ -141,6 +141,9 @@
           <v-list-item :to="{ name: 'CuentasPorPagar' }" title="Cuentas por pagar" />
           <v-list-item :to="{ name: 'CuentasPorCobrarSistema' }" title="Cuentas por cobrar sistema" />
           <v-list-item :to="{ name: 'CuentasPorPagarSistema' }" title="Cuentas por pagar sistema" />
+          <v-list-item :to="{ name: 'ResumenVentas' }" title="Resumen de ventas" />
+          <v-list-item :to="{ name: 'ResumenCompras' }" title="Resumen de compras" />
+          <v-list-item :to="{ name: 'ResumenEmpenos' }" title="Resumen de empeños" />
         </v-list-group>
 
         <v-list-group v-if="esAdministrador" value="administracion">

@@ -257,7 +257,8 @@ export default {
         { valor: 'EN_MORA', texto: 'En mora' },
         { valor: 'FINALIZADO', texto: 'Finalizado' },
         { valor: 'REFINANCIADO', texto: 'Refinanciado' },
-        { valor: 'ADJUDICADO', texto: 'Adjudicado' }
+        { valor: 'ADJUDICADO', texto: 'Adjudicado' },
+        { valor: 'ANULADO', texto: 'Anulado' }
       ],
       opcionesCampoOrdenar: [
         { valor: 1, texto: 'Código de contrato' },
@@ -489,7 +490,8 @@ export default {
         FINALIZADO: 'success',
         ADJUDICADO: 'warning',
         REFINANCIADO: 'info',
-        EN_MORA: 'error'
+        EN_MORA: 'error',
+        ANULADO: 'grey'
       }[estado]
     }
   }

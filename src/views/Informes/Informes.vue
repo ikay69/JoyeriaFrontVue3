@@ -21,7 +21,7 @@
             v-model="fechaInicio"
             label="Fecha desde"
             type="date"
-            :disabled="!informeActual?.usaFechas"
+            :disabled="!fechasHabilitadas"
             variant="outlined"
             density="compact"
             hide-details
@@ -32,7 +32,7 @@
             v-model="fechaFin"
             label="Fecha hasta"
             type="date"
-            :disabled="!informeActual?.usaFechas"
+            :disabled="!fechasHabilitadas"
             variant="outlined"
             density="compact"
             hide-details
@@ -40,28 +40,64 @@
         </v-col>
       </v-row>
 
-      <div class="d-flex align-center ga-2 mt-4">
-        <v-btn
-          icon="mdi-magnify"
-          variant="tonal"
-          color="primary"
-          title="Buscar producto"
-          aria-label="Buscar producto"
-          :disabled="!informeActual?.usaProducto"
-          @click="abrirDialogProducto"
-        />
-        <v-text-field
-          :model-value="productoSeleccionado ? productoSeleccionado.proNombre : ''"
-          label="Producto"
-          placeholder="Seleccione un producto"
-          readonly
-          :disabled="!informeActual?.usaProducto"
-          variant="outlined"
-          density="compact"
-          hide-details
-          class="flex-grow-1"
-        />
-      </div>
+      <template v-if="usaFiltrosKardex">
+        <div class="d-flex align-center ga-2 mt-4">
+          <v-btn
+            icon="mdi-magnify"
+            variant="tonal"
+            color="primary"
+            title="Buscar artículo"
+            aria-label="Buscar artículo"
+            @click="abrirDialogArticulo"
+          />
+          <v-text-field
+            :model-value="textoArticulo"
+            label="Artículo"
+            placeholder="Seleccione un artículo"
+            readonly
+            variant="outlined"
+            density="compact"
+            hide-details
+            class="flex-grow-1"
+            @click="abrirDialogArticulo"
+          />
+        </div>
+
+        <v-row dense align="center" class="mt-2">
+          <v-col cols="12" sm="6">
+            <v-select
+              v-model="filtrosKardex.idBodega"
+              :items="bodegas"
+              item-title="Nombre"
+              item-value="Id"
+              label="Bodega"
+              :loading="cargandoBodegas"
+              variant="outlined"
+              density="compact"
+              hide-details
+            />
+          </v-col>
+          <v-col cols="12" sm="6">
+            <v-checkbox
+              v-model="filtrosKardex.historico"
+              label="Histórico completo"
+              density="compact"
+              hide-details
+            />
+          </v-col>
+        </v-row>
+
+        <div class="text-caption text-medium-emphasis mt-2">
+          <template v-if="filtrosKardex.historico">
+            Desde el primer movimiento del artículo, sin fechas: el saldo de la última fila es la
+            existencia del artículo (o de la bodega elegida).
+          </template>
+          <template v-else>
+            El saldo arranca en cero en la fecha desde: es el saldo dentro del rango, no la existencia.
+            Aquí el rango no tiene tope de días.
+          </template>
+        </div>
+      </template>
 
       <v-row v-show="usaFiltrosExistencias" dense class="mt-2">
         <v-col cols="12">
@@ -132,7 +168,46 @@
         </v-col>
       </v-row>
 
-      <div v-if="informeActual?.usaFechas" class="text-caption text-medium-emphasis mt-2">
+      <v-row v-if="filtrosEstado" dense class="mt-2">
+        <v-col cols="12" sm="4">
+          <v-select
+            v-model="filtrosDocumento.EstadoPago"
+            :items="opcionesEstadoPago"
+            item-title="texto"
+            item-value="valor"
+            label="Estado de pago"
+            variant="outlined"
+            density="compact"
+            hide-details
+          />
+        </v-col>
+        <v-col cols="12" sm="4">
+          <v-select
+            v-model="filtrosDocumento.EstadoInventario"
+            :items="opcionesEstadoInventario"
+            item-title="texto"
+            item-value="valor"
+            label="Estado de inventario"
+            variant="outlined"
+            density="compact"
+            hide-details
+          />
+        </v-col>
+        <v-col cols="12" sm="4">
+          <v-select
+            v-model="filtrosDocumento.tipo"
+            :items="filtrosEstado.opcionesTipo"
+            item-title="texto"
+            item-value="valor"
+            :label="filtrosEstado.etiquetaTipo"
+            variant="outlined"
+            density="compact"
+            hide-details
+          />
+        </v-col>
+      </v-row>
+
+      <div v-if="informeActual?.usaFechas && !informeActual?.sinTopeDias" class="text-caption text-medium-emphasis mt-2">
         El rango de fechas es obligatorio y no puede superar los 94 días.
       </div>
 
@@ -153,10 +228,10 @@
       </div>
     </v-card>
 
-    <ProductosSeleccionar
-      v-model="dialogProducto"
+    <ArticulosSeleccionar
+      v-model="dialogArticulo"
       :id-empresa="idEmpresa"
-      @seleccionar="seleccionarProducto"
+      @seleccionar="seleccionarArticulo"
     />
   </v-container>
 </template>
@@ -177,7 +252,7 @@ import prestamoService from '@/services/prestamoService'
 import { ESTADOS_PRESTAMO, TIPOS_PRESTAMO } from '@/views/Prestamos/prestamosComun'
 import { useAuthStore } from '@/stores/auth'
 import { descargarCsv, nombreDesdeContentDisposition, conSufijoAleatorio } from '@/utils/descargarCsv'
-import ProductosSeleccionar from '@/views/Inventario/Productos/ProductosSeleccionar.vue'
+import ArticulosSeleccionar from '@/components/common/ArticulosSeleccionar.vue'
 
 function aFechaIso(fecha) {
   const anio = fecha.getFullYear()
@@ -194,6 +269,29 @@ function diasInclusivos(fechaInicio, fechaFin) {
   return Math.floor((convertir(fechaFin) - convertir(fechaInicio)) / 86400000) + 1
 }
 
+// Filtros opcionales de los CSV de ventas y compras (y sus articulos).
+// '' = todas; el backend responde 400 a "TODOS", asi que nunca se manda.
+const FILTROS_VENTA = {
+  campoTipo: 'TipoVenta',
+  etiquetaTipo: 'Tipo de venta',
+  opcionesTipo: [
+    { valor: '', texto: 'Todas' },
+    { valor: 'CONTADO', texto: 'Contado' },
+    { valor: 'POR_ABONO', texto: 'Por abono' },
+    { valor: 'CREDITO', texto: 'Crédito' }
+  ]
+}
+
+const FILTROS_COMPRA = {
+  campoTipo: 'TipoCompra',
+  etiquetaTipo: 'Tipo de compra',
+  opcionesTipo: [
+    { valor: '', texto: 'Todas' },
+    { valor: 'CONTADO', texto: 'Contado' },
+    { valor: 'CREDITO', texto: 'Crédito' }
+  ]
+}
+
 // Cada informe llama a su propia ruta con sus propios datos.
 // descargar: null mientras el backend no tenga la ruta; la opcion queda deshabilitada.
 const INFORMES = [
@@ -201,43 +299,38 @@ const INFORMES = [
     valor: 'VENTA',
     texto: 'Ventas',
     usaFechas: true,
-    usaProducto: false,
-    descargar: ({ idEmpresa, fechaInicio, fechaFin }) =>
-      ventasService.exportarCsv({ idEmpresa, fechaInicio, fechaFin }),
+    filtrosEstado: FILTROS_VENTA,
+    descargar: (parametros) => ventasService.exportarCsv(parametros),
     nombreArchivo: ({ fechaInicio, fechaFin }) => `ventas_${fechaInicio}_${fechaFin}.csv`
   },
   {
     valor: 'VENTAARTICULOS',
     texto: 'Ventas artículos',
     usaFechas: true,
-    usaProducto: false,
-    descargar: ({ idEmpresa, fechaInicio, fechaFin }) =>
-      ventasService.exportarArticulosCsv({ idEmpresa, fechaInicio, fechaFin }),
+    filtrosEstado: FILTROS_VENTA,
+    descargar: (parametros) => ventasService.exportarArticulosCsv(parametros),
     nombreArchivo: ({ fechaInicio, fechaFin }) => `ventas_articulos_${fechaInicio}_${fechaFin}.csv`
   },
   {
     valor: 'COMPRAS',
     texto: 'Compras',
     usaFechas: true,
-    usaProducto: false,
-    descargar: ({ idEmpresa, fechaInicio, fechaFin }) =>
-      compraService.exportarCsv({ idEmpresa, fechaInicio, fechaFin }),
+    filtrosEstado: FILTROS_COMPRA,
+    descargar: (parametros) => compraService.exportarCsv(parametros),
     nombreArchivo: ({ fechaInicio, fechaFin }) => `compras_${fechaInicio}_${fechaFin}.csv`
   },
   {
     valor: 'COMPRAS_ARTICULOS',
     texto: 'Compras artículos',
     usaFechas: true,
-    usaProducto: false,
-    descargar: ({ idEmpresa, fechaInicio, fechaFin }) =>
-      compraService.exportarArticulosCsv({ idEmpresa, fechaInicio, fechaFin }),
+    filtrosEstado: FILTROS_COMPRA,
+    descargar: (parametros) => compraService.exportarArticulosCsv(parametros),
     nombreArchivo: ({ fechaInicio, fechaFin }) => `compras_articulos_${fechaInicio}_${fechaFin}.csv`
   },
   {
     valor: 'EMPENOS',
     texto: 'Empeños',
     usaFechas: true,
-    usaProducto: false,
     // El informe solo lee: sin poner al dia los periodos los intereses pendientes salen bajos
     antesDeDescargar: ({ idEmpresa }) => empenoService.actualizarPeriodos({ idEmpresa }),
     errorAntes: 'No se pudieron actualizar los periodos antes del informe',
@@ -249,7 +342,6 @@ const INFORMES = [
     valor: 'EMPENOSARTICULOS',
     texto: 'Empeños artículos',
     usaFechas: true,
-    usaProducto: false,
     descargar: ({ idEmpresa, fechaInicio, fechaFin }) =>
       empenoService.exportarArticulosCsv({ idEmpresa, fechaInicio, fechaFin }),
     nombreArchivo: ({ fechaInicio, fechaFin }) => `empenos_articulos_${fechaInicio}_${fechaFin}.csv`
@@ -258,7 +350,6 @@ const INFORMES = [
     valor: 'EMPENOSCUSTODIA',
     texto: 'En custodia',
     usaFechas: false,
-    usaProducto: false,
     descargar: ({ idEmpresa }) => empenoService.exportarCustodiaCsv({ idEmpresa }),
     nombreArchivo: () => `empenos_custodia_${aFechaIso(new Date())}.csv`
   },
@@ -266,7 +357,6 @@ const INFORMES = [
     valor: 'PRESTAMOS',
     texto: 'Préstamos',
     usaFechas: true,
-    usaProducto: false,
     usaFiltrosPrestamos: true,
     // Nada pasa a VENCIDO solo: sin esta llamada el informe saldria con estados viejos
     antesDeDescargar: ({ idEmpresa }) => prestamoService.actualizarVencidos({ idEmpresa }),
@@ -278,7 +368,6 @@ const INFORMES = [
     valor: 'PAGOS',
     texto: 'Pagos',
     usaFechas: true,
-    usaProducto: false,
     descargar: ({ idEmpresa, fechaInicio, fechaFin }) =>
       pagoService.exportarCsv({ idEmpresa, fechaInicio, fechaFin }),
     nombreArchivo: ({ fechaInicio, fechaFin }) => `pagos_${fechaInicio}_${fechaFin}.csv`
@@ -287,7 +376,6 @@ const INFORMES = [
     valor: 'GASTOS',
     texto: 'Gastos',
     usaFechas: true,
-    usaProducto: false,
     descargar: ({ idEmpresa, fechaInicio, fechaFin }) =>
       gastosService.exportarCsv({ idEmpresa, fechaInicio, fechaFin }),
     nombreArchivo: ({ fechaInicio, fechaFin }) => `gastos_${fechaInicio}_${fechaFin}.csv`
@@ -296,7 +384,6 @@ const INFORMES = [
     valor: 'MOVIMIENTOSCAJA',
     texto: 'Movimientos de caja',
     usaFechas: true,
-    usaProducto: false,
     descargar: ({ idEmpresa, fechaInicio, fechaFin }) =>
       movimientoCajaService.exportarCsv({ idEmpresa, fechaInicio, fechaFin }),
     nombreArchivo: ({ fechaInicio, fechaFin }) => `movimientos_caja_${fechaInicio}_${fechaFin}.csv`
@@ -305,7 +392,6 @@ const INFORMES = [
     valor: 'MOVIMIENTOSINVENTARIO',
     texto: 'Movimientos de inventario por periodo',
     usaFechas: true,
-    usaProducto: false,
     descargar: ({ idEmpresa, fechaInicio, fechaFin }) =>
       movimientoService.exportarCsv({ idEmpresa, fechaInicio, fechaFin }),
     nombreArchivo: ({ fechaInicio, fechaFin }) => `movimientos_${fechaInicio}_${fechaFin}.csv`
@@ -314,18 +400,27 @@ const INFORMES = [
     valor: 'EXISTENCIAS',
     texto: 'Existencias',
     usaFechas: false,
-    usaProducto: false,
     usaFiltrosExistencias: true,
     descargar: (parametros) => existenciaService.exportarCsv(parametros),
     nombreArchivo: () => `existencias_${aFechaIso(new Date())}.csv`
   },
-  { valor: 'KARDEXARTICULO', texto: 'Kardex por artículo', usaFechas: false, usaProducto: false, descargar: null },
-  { valor: 'KARDESPRODUCTO', texto: 'Kardex por producto', usaFechas: false, usaProducto: true, descargar: null },
+  {
+    valor: 'KARDEXARTICULO',
+    texto: 'Kardex por artículo',
+    // Fechas obligatorias salvo con historico; sin tope de dias (es de un solo articulo)
+    usaFechas: true,
+    sinTopeDias: true,
+    usaFiltrosKardex: true,
+    descargar: (parametros) => movimientoService.exportarKardexCsv(parametros),
+    nombreArchivo: ({ idArticulo, historico, fechaInicio, fechaFin }) =>
+      historico
+        ? `kardex_${idArticulo}_historico.csv`
+        : `kardex_${idArticulo}_${fechaInicio}_${fechaFin}.csv`
+  },
   {
     valor: 'TERCEROS',
     texto: 'Terceros',
     usaFechas: false,
-    usaProducto: false,
     descargar: ({ idEmpresa }) => terceroService.exportarCsv({ idEmpresa }),
     nombreArchivo: () => `terceros_${aFechaIso(new Date())}.csv`
   }
@@ -334,7 +429,7 @@ const INFORMES = [
 export default {
   name: 'Informes',
 
-  components: { ProductosSeleccionar },
+  components: { ArticulosSeleccionar },
 
   data() {
     const hoy = new Date()
@@ -342,8 +437,12 @@ export default {
       tipoInforme: 'VENTA',
       fechaInicio: aFechaIso(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
       fechaFin: aFechaIso(hoy),
-      productoSeleccionado: null,
-      dialogProducto: false,
+      articuloSeleccionado: null,
+      dialogArticulo: false,
+      filtrosKardex: {
+        idBodega: 0,
+        historico: false
+      },
       descargando: false,
       opcionesInforme: INFORMES,
 
@@ -363,6 +462,23 @@ export default {
         { valor: 'RECIBIDO_DE_TALLER', texto: 'Recibido de taller' },
         { valor: 'EN_GARANTIA_EMPENO', texto: 'En garantía/empeño' },
         { valor: 'EN_REPARACION', texto: 'En reparación' }
+      ],
+
+      filtrosDocumento: {
+        EstadoPago: '',
+        EstadoInventario: '',
+        tipo: ''
+      },
+      opcionesEstadoPago: [
+        { valor: '', texto: 'Todos' },
+        { valor: 'PENDIENTE', texto: 'Pendiente' },
+        { valor: 'PARCIAL', texto: 'Parcial' },
+        { valor: 'COMPLETO', texto: 'Completo' }
+      ],
+      opcionesEstadoInventario: [
+        { valor: '', texto: 'Todos' },
+        { valor: 'PENDIENTE', texto: 'Pendiente' },
+        { valor: 'COMPLETO', texto: 'Completo' }
       ],
 
       filtrosPrestamos: {
@@ -390,21 +506,46 @@ export default {
     usaFiltrosExistencias() {
       return !!this.informeActual?.usaFiltrosExistencias
     },
+    usaFiltrosKardex() {
+      return !!this.informeActual?.usaFiltrosKardex
+    },
+    usaBodegas() {
+      return this.usaFiltrosExistencias || this.usaFiltrosKardex
+    },
+    fechasHabilitadas() {
+      if (!this.informeActual?.usaFechas) return false
+      return !(this.usaFiltrosKardex && this.filtrosKardex.historico)
+    },
+    textoArticulo() {
+      const art = this.articuloSeleccionado
+      if (!art) return ''
+      return [art.artSKU, art.artNombre, art.artPropiedades].filter(Boolean).join(' - ')
+    },
     usaFiltrosPrestamos() {
       return !!this.informeActual?.usaFiltrosPrestamos
+    },
+    filtrosEstado() {
+      return this.informeActual?.filtrosEstado || null
     }
   },
 
   watch: {
     idEmpresa() {
-      this.productoSeleccionado = null
+      this.articuloSeleccionado = null
       // Las bodegas son de la empresa: se vuelven a pedir la proxima vez que se usen
       this.bodegas = [{ Id: 0, Nombre: 'Todas' }]
       this.filtrosExistencias.idBodega = 0
+      this.filtrosKardex.idBodega = 0
       this.bodegasCargadas = false
-      if (this.usaFiltrosExistencias) this.cargarBodegas()
+      if (this.usaBodegas) this.cargarBodegas()
     },
-    usaFiltrosExistencias(usa) {
+    filtrosEstado(filtros) {
+      // POR_ABONO solo existe en ventas: si el tipo elegido no aplica al nuevo informe, vuelve a "Todas"
+      if (filtros && !filtros.opcionesTipo.some((opcion) => opcion.valor === this.filtrosDocumento.tipo)) {
+        this.filtrosDocumento.tipo = ''
+      }
+    },
+    usaBodegas(usa) {
       if (usa && !this.bodegasCargadas) this.cargarBodegas()
     }
   },
@@ -429,16 +570,16 @@ export default {
       return { disabled: !informe.descargar }
     },
 
-    abrirDialogProducto() {
+    abrirDialogArticulo() {
       if (!this.idEmpresa) {
         Swal.fire('Atención', 'Seleccione una empresa en la barra superior', 'warning')
         return
       }
-      this.dialogProducto = true
+      this.dialogArticulo = true
     },
 
-    seleccionarProducto(producto) {
-      this.productoSeleccionado = producto
+    seleccionarArticulo(articulo) {
+      this.articuloSeleccionado = articulo
     },
 
     async descargar() {
@@ -452,7 +593,19 @@ export default {
 
       const parametros = { idEmpresa: Number(this.idEmpresa) }
 
-      if (informe.usaFechas) {
+      if (informe.usaFiltrosKardex) {
+        if (!this.articuloSeleccionado) {
+          await Swal.fire('Atención', 'Seleccione un artículo', 'warning')
+          return
+        }
+        parametros.idArticulo = Number(this.articuloSeleccionado.artId)
+        // 0 = todas las bodegas; historico tiene que ser booleano real
+        parametros.idBodega = this.filtrosKardex.idBodega || null
+        parametros.historico = this.filtrosKardex.historico === true
+      }
+
+      // Con historico el backend no pide fechas (y si vienen las ignora)
+      if (informe.usaFechas && !parametros.historico) {
         if (!this.fechaInicio || !this.fechaFin) {
           await Swal.fire('Atención', 'Las dos fechas son obligatorias', 'warning')
           return
@@ -462,7 +615,7 @@ export default {
           await Swal.fire('Atención', 'La fecha inicial no puede ser mayor que la fecha final', 'warning')
           return
         }
-        if (cantidadDias > 94) {
+        if (!informe.sinTopeDias && cantidadDias > 94) {
           await Swal.fire('Atención', 'El rango de fechas no puede superar los 94 días', 'warning')
           return
         }
@@ -470,17 +623,15 @@ export default {
         parametros.fechaFin = this.fechaFin
       }
 
-      if (informe.usaProducto) {
-        if (!this.productoSeleccionado) {
-          await Swal.fire('Atención', 'Seleccione un producto', 'warning')
-          return
-        }
-        parametros.idProducto = Number(this.productoSeleccionado.proId)
-      }
-
       if (informe.usaFiltrosPrestamos) {
         parametros.estadoFiltro = this.filtrosPrestamos.estadoFiltro
         parametros.tipoFiltro = this.filtrosPrestamos.tipoFiltro
+      }
+
+      if (informe.filtrosEstado) {
+        parametros.EstadoPago = this.filtrosDocumento.EstadoPago || ''
+        parametros.EstadoInventario = this.filtrosDocumento.EstadoInventario || ''
+        parametros[informe.filtrosEstado.campoTipo] = this.filtrosDocumento.tipo || ''
       }
 
       if (informe.usaFiltrosExistencias) {

@@ -14,15 +14,20 @@ export default {
     return http.post('/compra/getcomprasactivas', payload)
   },
   exportarCsv(payload) {
-    // payload: { idEmpresa, fechaInicio, fechaFin } (solo ADMINISTRADOR, fechas obligatorias, rango maximo 94 dias)
+    // payload: { idEmpresa, fechaInicio, fechaFin, EstadoPago?, EstadoInventario?, TipoCompra? } (solo ADMINISTRADOR, fechas obligatorias, rango maximo 94 dias; filtros "" = todas)
     // Responde un archivo CSV (blob); los errores llegan como JSON dentro del blob.
     return http.post('/compra/exportarcomprascsv', payload, { responseType: 'blob' })
   },
   exportarArticulosCsv(payload) {
-    // payload: { idEmpresa, fechaInicio, fechaFin } (solo ADMINISTRADOR, fechas obligatorias, rango maximo 94 dias)
+    // payload: { idEmpresa, fechaInicio, fechaFin, EstadoPago?, EstadoInventario?, TipoCompra? } (solo ADMINISTRADOR, fechas obligatorias, rango maximo 94 dias; filtros "" = todas)
     // Una fila por articulo comprado (linea de compra). El rango se mide por la fecha de la compra.
     // Responde un archivo CSV (blob); los errores llegan como JSON dentro del blob.
     return http.post('/compra/exportarcomprasarticuloscsv', payload, { responseType: 'blob' })
+  },
+  getResumenCompras(payload) {
+    // payload: { idEmpresa, fechaInicio, fechaFin, corteFechaCompra } (solo ADMINISTRADOR, rango maximo 95 dias)
+    // fechas aaaa-mm-dd; corteFechaCompra booleano. Responde { data: [activas, anuladas] }.
+    return http.post('/compra/resumencompras', payload)
   },
   getById(payload) {
     // payload: { idEmpresa, idCompra }

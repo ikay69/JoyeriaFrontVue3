@@ -10,13 +10,13 @@ export default {
   },
 
   exportarCsv(payload) {
-    // payload: { idEmpresa, fechaInicio, fechaFin } (solo ADMINISTRADOR, rango maximo 94 dias)
+    // payload: { idEmpresa, fechaInicio, fechaFin, EstadoPago?, EstadoInventario?, TipoVenta? } (solo ADMINISTRADOR, rango maximo 94 dias; filtros "" = todas)
     // Responde un archivo CSV (blob); los errores llegan como JSON dentro del blob.
     return http.post('/venta/exportarventascsv', payload, { responseType: 'blob' })
   },
 
   exportarArticulosCsv(payload) {
-    // payload: { idEmpresa, fechaInicio, fechaFin } (solo ADMINISTRADOR, rango maximo 94 dias)
+    // payload: { idEmpresa, fechaInicio, fechaFin, EstadoPago?, EstadoInventario?, TipoVenta? } (solo ADMINISTRADOR, rango maximo 94 dias; filtros "" = todas)
     // Una fila por articulo vendido (linea de venta). El rango se mide por la fecha de la venta.
     // Responde un archivo CSV (blob); los errores llegan como JSON dentro del blob.
     return http.post('/venta/exportarventasarticuloscsv', payload, { responseType: 'blob' })
@@ -71,6 +71,12 @@ export default {
     // payload: { idEmpresa, idCuota, Estado, ValorCuota, FechaPago } (al menos uno)
     // NumCuota no se edita y FechaPago no se puede vaciar.
     return http.put('/venta/updateventacuota', payload)
+  },
+
+  getResumenVentas(payload) {
+    // payload: { idEmpresa, fechaInicio, fechaFin, corteFechaVenta }
+    // fechas aaaa-mm-dd; corteFechaVenta booleano. Responde { data: [activas, anuladas] }.
+    return http.post('/venta/resumenventas', payload)
   },
 
   deleteCuota(payload) {

@@ -465,6 +465,26 @@ const routes = [
         component: () => import('@/views/Contabilidad/Cuentas/CuentaForm.vue'),
         props: (route) => ({ ...route.params, tipo: 'POR_PAGAR' })
       },
+      {
+        path: 'contabilidad/resumen-ventas',
+        meta: { soloAdmin: true },
+        name: 'ResumenVentas',
+        component: () => import('@/views/Contabilidad/Resumen/ResumenVentas.vue')
+      },
+      {
+        path: 'contabilidad/resumen-compras',
+
+        meta: { soloAdmin: true },
+        name: 'ResumenCompras',
+        component: () => import('@/views/Contabilidad/Resumen/ResumenCompras.vue')
+      },
+      {
+        path: 'contabilidad/resumen-empenos',
+
+        meta: { soloAdmin: true },
+        name: 'ResumenEmpenos',
+        component: () => import('@/views/Contabilidad/Resumen/ResumenEmpenos.vue')
+      },
 
       // Administracion
       //usuarios

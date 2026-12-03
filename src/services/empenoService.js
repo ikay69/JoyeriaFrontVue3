@@ -32,6 +32,13 @@ export default {
     return http.post('/empeno/adjudicar', payload)
   },
 
+  anular(payload) {
+    // payload: { idEmpresa, idEmpeno, MotivoAnulacion, montoEfectivo, montoTransaccion }  (es PUT)
+    // Solo ACTIVO o EN_MORA. Montos opcionales (null = no se registra ese movimiento de caja).
+    // Responde { msg, articulosAnulados, periodosBorrados, movimientosCaja }
+    return http.put('/empeno/anularempeno', payload)
+  },
+
   getMora(payload) {
     // payload: { idEmpresa, pOrden, pagina, idTercero }
     return http.post('/empeno/getmora', payload)
@@ -52,6 +59,12 @@ export default {
     // Responde { msg, data: { pagos: [...] } } (desde 2026-11-26): TODOS los pagos del contrato,
     // mismo arreglo que /getidempeno, orden FechaPago ASC e Id ASC (el nuevo es el ultimo).
     return http.post('/empeno/newpago', payload)
+  },
+
+  getResumenEmpenos(payload) {
+    // payload: { idEmpresa, fechaInicio, fechaFin, corteFechaEmpeno } (solo ADMINISTRADOR, rango maximo 95 dias,
+    // sobre la fecha de inicio del contrato). Responde { data: [activos, anulados] }.
+    return http.post('/empeno/resumenempenos', payload)
   },
 
   // Informes CSV (solo ADMINISTRADOR). Responden un archivo CSV (blob); los errores llegan como

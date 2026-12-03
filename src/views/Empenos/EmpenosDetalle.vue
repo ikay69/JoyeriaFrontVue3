@@ -93,6 +93,16 @@
         >
           Adjudicar
         </v-btn>
+        <v-btn
+          v-if="esVivo"
+          variant="tonal"
+          color="error"
+          prepend-icon="mdi-cancel"
+          title="Anular un empeño registrado por error"
+          @click="dialogAnular = true"
+        >
+          Anular
+        </v-btn>
       </div>
     </div>
 
@@ -401,6 +411,13 @@
       :empeno="empeno"
       @guardado="consultarDetalle"
     />
+
+    <EmpenoAnularDialog
+      v-model="dialogAnular"
+      :id-empresa="idEmpresaRuta"
+      :empeno="empeno"
+      @guardado="consultarDetalle"
+    />
   </v-container>
 </template>
 
@@ -415,11 +432,12 @@ import { useAuthStore } from '@/stores/auth'
 import EmpenoPagoDialog from '@/views/Empenos/EmpenoPagoDialog.vue'
 import EmpenoRetiroDialog from '@/views/Empenos/EmpenoRetiroDialog.vue'
 import EmpenoAdjudicarDialog from '@/views/Empenos/EmpenoAdjudicarDialog.vue'
+import EmpenoAnularDialog from '@/views/Empenos/EmpenoAnularDialog.vue'
 
 export default {
   name: 'EmpenosDetalle',
 
-  components: { EmpenoPagoDialog, EmpenoRetiroDialog, EmpenoAdjudicarDialog },
+  components: { EmpenoPagoDialog, EmpenoRetiroDialog, EmpenoAdjudicarDialog, EmpenoAnularDialog },
 
   data() {
     return {
@@ -435,7 +453,8 @@ export default {
       empeno: null,
       dialogPago: false,
       dialogRetiro: false,
-      dialogAdjudicar: false
+      dialogAdjudicar: false,
+      dialogAnular: false
     }
   },
 
@@ -658,7 +677,8 @@ export default {
         FINALIZADO: 'success',
         ADJUDICADO: 'warning',
         REFINANCIADO: 'info',
-        EN_MORA: 'error'
+        EN_MORA: 'error',
+        ANULADO: 'grey'
       }[estado]
     }
   }

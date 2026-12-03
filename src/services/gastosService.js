@@ -21,5 +21,11 @@ export default {
   anular(payload) {
     // payload: { idEmpresa, idGasto, MotivoAnulacion }
     return http.put('/gasto/anulargasto', payload)
+  },
+  actualizar(payload) {
+    // payload: { idEmpresa, idGasto, Estado, idTipoGasto?, Descripcion?, MotivoAnulacion? } (es PUT, SOLO ADMINISTRADOR)
+    // Estado: true = queda activo (edita tipo/descripcion o reactiva), false = queda anulado
+    // (anula o cambia el motivo; MotivoAnulacion obligatorio, 6 a 255). No toca caja ni compra.
+    return http.put('/gasto/actualizargasto', payload)
   }
 }
