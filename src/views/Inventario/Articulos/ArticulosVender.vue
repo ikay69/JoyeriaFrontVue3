@@ -175,7 +175,7 @@ export default {
       filtros: {
         idBodega: 0, // 0 = Todas
         textoFiltro: '',
-        campoOrdenar: 2, // 2:SKU
+        campoOrdenar: 1, // 1:Nombre
         orden: 'ASC'
       },
       opcionesCampoOrdenar: [

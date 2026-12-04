@@ -26,7 +26,7 @@
             hide-details="auto"
           />
         </v-col>
-        <v-col cols="6" sm="2">
+        <v-col cols="6" sm="3">
           <v-text-field
             v-model="filtros.fechaInicio"
             label="Fecha inicio"
@@ -37,7 +37,7 @@
             hide-details
           />
         </v-col>
-        <v-col cols="6" sm="2">
+        <v-col cols="6" sm="3">
           <v-text-field
             v-model="filtros.fechaFin"
             label="Fecha fin"
@@ -60,8 +60,24 @@
             hide-details
           />
         </v-col>
-        <v-col cols="12" sm="2">
-          <v-btn color="primary" variant="tonal" block @click="consultar">
+      </v-row>
+
+      <v-row dense align="center" class="mt-2">
+        <v-col cols="12" sm="3">
+          <v-text-field
+            v-model="numeroOrden"
+            label="N° de orden"
+            type="number"
+            min="1"
+            density="compact"
+            variant="outlined"
+            hide-details
+            clearable
+            @keyup.enter="onClickConsultar"
+          />
+        </v-col>
+        <v-col cols="12" sm="3" offset-sm="6">
+          <v-btn color="primary" variant="tonal" block @click="onClickConsultar">
             Consultar
           </v-btn>
         </v-col>
@@ -157,6 +173,7 @@ export default {
       ordenes: [],
       cantData: 0,
       pagina: 1,
+      numeroOrden: '',
       filtros: {
         textoFiltro: '',
         // Arranca en el mes en curso: del dia 1 a hoy.
@@ -199,6 +216,28 @@ export default {
   },
 
   methods: {
+    // Con un número de orden digitado, el botón Consultar abre esa orden;
+    // sin número, consulta el listado con los filtros.
+    onClickConsultar() {
+      const texto = this.numeroOrden === null || this.numeroOrden === undefined
+        ? ''
+        : String(this.numeroOrden).trim()
+      if (!texto) {
+        this.consultar()
+        return
+      }
+      const ordId = Number(texto)
+      if (!Number.isInteger(ordId) || ordId <= 0) {
+        Swal.fire('Atención', 'El número de orden debe ser un entero mayor que cero', 'warning')
+        return
+      }
+      if (!this.idEmpresa) {
+        Swal.fire('Atención', 'Seleccione una empresa en la barra superior', 'warning')
+        return
+      }
+      this.verDetalle({ ordId })
+    },
+
     // El boton Consultar SIEMPRE vuelve a la pagina 1: cambiar un filtro y quedarse en la pagina
     // 7 es la forma clasica de ver una tabla vacia sin entender por que.
     consultar() {

@@ -115,7 +115,20 @@
           />
         </v-col>
         <v-col cols="12" sm="6" md="2">
-          <v-btn color="primary" variant="tonal" block @click="consultar">
+          <v-text-field
+            v-model="numeroVenta"
+            label="N° de venta"
+            type="number"
+            min="1"
+            density="compact"
+            variant="outlined"
+            hide-details
+            clearable
+            @keyup.enter="onClickConsultar"
+          />
+        </v-col>
+        <v-col cols="12" sm="6" md="2">
+          <v-btn color="primary" variant="tonal" block @click="onClickConsultar">
             Consultar
           </v-btn>
         </v-col>
@@ -232,6 +245,7 @@ export default {
       pagina: 1,
       dialogCliente: false,
       clienteSeleccionado: null,
+      numeroVenta: '',
       filtros: {
         fechaInicio: aFechaIso(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
         fechaFin: aFechaIso(hoy),
@@ -298,6 +312,28 @@ export default {
   },
 
   methods: {
+    // Con un número de venta digitado, el botón Consultar abre esa venta;
+    // sin número, consulta el listado con los filtros.
+    onClickConsultar() {
+      const texto = this.numeroVenta === null || this.numeroVenta === undefined
+        ? ''
+        : String(this.numeroVenta).trim()
+      if (!texto) {
+        this.consultar()
+        return
+      }
+      const ventaId = Number(texto)
+      if (!Number.isInteger(ventaId) || ventaId <= 0) {
+        Swal.fire('Atención', 'El número de venta debe ser un entero mayor que cero', 'warning')
+        return
+      }
+      if (!this.idEmpresa) {
+        Swal.fire('Atención', 'Seleccione una empresa en la barra superior', 'warning')
+        return
+      }
+      this.irADetalle(ventaId)
+    },
+
     consultar() {
       this.buscar(1)
     },

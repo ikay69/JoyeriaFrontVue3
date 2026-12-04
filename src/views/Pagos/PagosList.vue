@@ -105,9 +105,17 @@
           />
         </v-col>
         <v-col cols="12" sm="6" md="2">
-          <v-btn color="primary" variant="tonal" block :loading="cargando" @click="consultar">
-            Consultar
-          </v-btn>
+          <v-text-field
+            v-model="numeroPago"
+            label="N° de pago"
+            type="number"
+            min="1"
+            density="compact"
+            variant="outlined"
+            hide-details
+            clearable
+            @keyup.enter="onClickConsultar"
+          />
         </v-col>
         <v-col cols="12" sm="6" md="3">
           <v-select
@@ -135,6 +143,14 @@
         </v-col>
         <v-col cols="12" md="6" class="text-body-2 text-medium-emphasis">
           El rango debe ser de máximo 94 días. El servidor pagina de 50 registros.
+        </v-col>
+      </v-row>
+
+      <v-row dense align="center" justify="end">
+        <v-col cols="12" sm="6" md="2">
+          <v-btn color="primary" variant="tonal" block :loading="cargando" @click="onClickConsultar">
+            Consultar
+          </v-btn>
         </v-col>
       </v-row>
     </v-card>
@@ -255,6 +271,7 @@ export default {
       pagina: 1,
       dialogCliente: false,
       clienteSeleccionado: null,
+      numeroPago: '',
       filtros: {
         fechaInicio: aFechaIso(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
         fechaFin: aFechaIso(hoy),
@@ -312,6 +329,28 @@ export default {
   },
 
   methods: {
+    // Con un número de pago digitado, el botón Consultar abre ese pago;
+    // sin número, consulta el listado con los filtros.
+    onClickConsultar() {
+      const texto = this.numeroPago === null || this.numeroPago === undefined
+        ? ''
+        : String(this.numeroPago).trim()
+      if (!texto) {
+        this.consultar()
+        return
+      }
+      const pagoId = Number(texto)
+      if (!Number.isInteger(pagoId) || pagoId <= 0) {
+        Swal.fire('Atención', 'El número de pago debe ser un entero mayor que cero', 'warning')
+        return
+      }
+      if (!this.idEmpresa) {
+        Swal.fire('Atención', 'Seleccione una empresa en la barra superior', 'warning')
+        return
+      }
+      this.verDetalle({ pagoId })
+    },
+
     consultar() {
       this.buscar(1)
     },

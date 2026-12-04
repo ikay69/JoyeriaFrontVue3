@@ -9,7 +9,7 @@
 
     <v-card class="pa-4 mb-4" elevation="1">
       <v-row dense align="center">
-        <v-col cols="12" sm="4">
+        <v-col cols="12" sm="3">
           <v-text-field
             v-model="filtros.fechaInicio"
             label="Fecha inicio"
@@ -20,7 +20,7 @@
             hide-details
           />
         </v-col>
-        <v-col cols="12" sm="4">
+        <v-col cols="12" sm="3">
           <v-text-field
             v-model="filtros.fechaFin"
             label="Fecha fin"
@@ -31,7 +31,7 @@
             hide-details
           />
         </v-col>
-        <v-col cols="12" sm="4">
+        <v-col cols="12" sm="3">
           <v-select
             v-model="filtros.estadoFiltro"
             :items="opcionesEstado"
@@ -43,10 +43,23 @@
             hide-details
           />
         </v-col>
+        <v-col cols="12" sm="3">
+          <v-text-field
+            v-model="numeroGasto"
+            label="N° de gasto"
+            type="number"
+            min="1"
+            density="compact"
+            variant="outlined"
+            hide-details
+            clearable
+            @keyup.enter="onClickConsultar"
+          />
+        </v-col>
       </v-row>
 
       <v-row dense align="center" class="mt-2">
-        <v-col cols="12" sm="4">
+        <v-col cols="12" sm="6">
           <v-select
             v-model="filtros.tipoGastoFiltro"
             :items="opcionesTipoGasto"
@@ -58,7 +71,7 @@
             hide-details
           />
         </v-col>
-        <v-col cols="12" sm="4">
+        <v-col cols="12" sm="6">
           <v-text-field
             v-model="filtros.textoFiltro"
             label="Buscar descripción"
@@ -70,15 +83,10 @@
             placeholder="Máx. 255 caracteres"
           />
         </v-col>
-        <v-col cols="12" sm="4">
-          <v-btn color="primary" variant="tonal" block @click="consultar">
-            Consultar
-          </v-btn>
-        </v-col>
       </v-row>
 
       <v-row dense align="center" class="mt-2">
-        <v-col cols="12" sm="6">
+        <v-col cols="12" sm="4">
           <v-select
             v-model="filtros.campoOrdenar"
             :items="opcionesCampoOrdenar"
@@ -90,7 +98,7 @@
             hide-details
           />
         </v-col>
-        <v-col cols="12" sm="6">
+        <v-col cols="12" sm="4">
           <v-select
             v-model="filtros.orden"
             :items="opcionesOrden"
@@ -101,6 +109,11 @@
             variant="outlined"
             hide-details
           />
+        </v-col>
+        <v-col cols="12" sm="3" offset-sm="1">
+          <v-btn color="primary" variant="tonal" block @click="onClickConsultar">
+            Consultar
+          </v-btn>
         </v-col>
       </v-row>
     </v-card>
@@ -224,6 +237,7 @@ export default {
       sumaAnulados: 0,
       pagina: 1,
       anulandoId: null,
+      numeroGasto: '',
       opcionesTipoGasto: [],
       filtros: {
         fechaInicio: aFechaIso(new Date(hoy.getFullYear(), hoy.getMonth(), 1)),
@@ -287,6 +301,28 @@ export default {
       } catch (error) {
         console.error('No se pudieron cargar los tipos de gasto', error)
       }
+    },
+
+    // Con un número de gasto digitado, el botón Consultar abre ese gasto;
+    // sin número, consulta el listado con los filtros.
+    onClickConsultar() {
+      const texto = this.numeroGasto === null || this.numeroGasto === undefined
+        ? ''
+        : String(this.numeroGasto).trim()
+      if (!texto) {
+        this.consultar()
+        return
+      }
+      const gasId = Number(texto)
+      if (!Number.isInteger(gasId) || gasId <= 0) {
+        Swal.fire('Atención', 'El número de gasto debe ser un entero mayor que cero', 'warning')
+        return
+      }
+      if (!this.idEmpresa) {
+        Swal.fire('Atención', 'Seleccione una empresa en la barra superior', 'warning')
+        return
+      }
+      this.verDetalle({ gasEmp: this.idEmpresa, gasId })
     },
 
     consultar() {

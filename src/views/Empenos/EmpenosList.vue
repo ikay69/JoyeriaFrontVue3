@@ -82,6 +82,19 @@
             hide-details
           />
         </v-col>
+        <v-col cols="12" sm="3">
+          <v-text-field
+            v-model="numeroEmpeno"
+            label="N° de empeño"
+            type="number"
+            min="1"
+            density="compact"
+            variant="outlined"
+            hide-details
+            clearable
+            @keyup.enter="onClickConsultar"
+          />
+        </v-col>
       </v-row>
 
       <v-row dense align="center" class="mb-2">
@@ -124,7 +137,7 @@
           />
         </v-col>
         <v-col cols="12" sm="3">
-          <v-btn color="primary" variant="tonal" block @click="consultar">
+          <v-btn color="primary" variant="tonal" block @click="onClickConsultar">
             Consultar
           </v-btn>
         </v-col>
@@ -242,6 +255,7 @@ export default {
       dialogCliente: false,
       dialogMora: false,
       clienteSeleccionado: null,
+      numeroEmpeno: '',
       filtros: {
         campoOrdenar: 7,
         orden: 'DESC',
@@ -304,6 +318,29 @@ export default {
   },
 
   methods: {
+    // Con un número de empeño digitado, el botón Consultar abre ese empeño;
+    // sin número, consulta el listado con los filtros.
+    onClickConsultar() {
+      const texto = this.numeroEmpeno === null || this.numeroEmpeno === undefined
+        ? ''
+        : String(this.numeroEmpeno).trim()
+      if (!texto) {
+        this.consultar()
+        return
+      }
+      const empId = Number(texto)
+      if (!Number.isInteger(empId) || empId <= 0) {
+        Swal.fire('Atención', 'El número de empeño debe ser un entero mayor que cero', 'warning')
+        return
+      }
+      const idEmpresa = Number(this.idEmpresa)
+      if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) {
+        Swal.fire('Atención', 'Seleccione una empresa en la barra superior', 'warning')
+        return
+      }
+      this.irDetalle({ empId })
+    },
+
     consultar() {
       this.buscar(1)
     },

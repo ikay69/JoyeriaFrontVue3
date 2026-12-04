@@ -130,7 +130,23 @@
           />
         </v-col>
         <v-col cols="12" sm="3">
-          <v-btn color="primary" variant="tonal" block @click="consultar">Consultar</v-btn>
+          <v-text-field
+            v-model="numeroCompra"
+            label="N° de compra"
+            type="number"
+            min="1"
+            density="compact"
+            variant="outlined"
+            hide-details
+            clearable
+            @keyup.enter="onClickConsultar"
+          />
+        </v-col>
+      </v-row>
+
+      <v-row dense align="center" justify="end" class="mb-2">
+        <v-col cols="12" sm="3">
+          <v-btn color="primary" variant="tonal" block @click="onClickConsultar">Consultar</v-btn>
         </v-col>
       </v-row>
 
@@ -235,6 +251,7 @@ export default {
       pagina: 1,
       dialogTercero: false,
       terceroSeleccionado: null,
+      numeroCompra: '',
       // id de la compra que se esta imprimiendo: el spinner va en el boton de ESA fila, no en
       // toda la tabla.
       imprimiendoId: null,
@@ -301,6 +318,28 @@ export default {
   },
 
   methods: {
+    // Con un número de compra digitado, el botón Consultar abre esa compra;
+    // sin número, consulta el listado con los filtros.
+    onClickConsultar() {
+      const texto = this.numeroCompra === null || this.numeroCompra === undefined
+        ? ''
+        : String(this.numeroCompra).trim()
+      if (!texto) {
+        this.consultar()
+        return
+      }
+      const compraId = Number(texto)
+      if (!Number.isInteger(compraId) || compraId <= 0) {
+        Swal.fire('Atención', 'El número de compra debe ser un entero mayor que cero', 'warning')
+        return
+      }
+      if (!this.idEmpresa) {
+        Swal.fire('Atención', 'Seleccione una empresa en la barra superior', 'warning')
+        return
+      }
+      this.irDetalle({ compraId })
+    },
+
     consultar() {
       this.buscar(1)
     },
